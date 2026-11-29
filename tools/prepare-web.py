@@ -17,6 +17,7 @@ for path in Path("builds/web").iterdir():
 # Replace engine branding in the export shell without changing its loader logic.
 html_path = Path("builds/web/index.html")
 html = html_path.read_text().replace('<html lang="en">', '<html lang="ko">')
+html = html.replace('</head>', '<meta name="theme-color" content="#142b32">\n</head>')
 html = html.replace('</head>', '<link rel="stylesheet" href="/loading.css">\n</head>')
 start = html.index('\t\t\t<img id="status-splash"')
 end = html.index('\n\t\t\t<div id="status-notice"', start)

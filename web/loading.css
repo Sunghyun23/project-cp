@@ -1,6 +1,6 @@
 /* Godot export shell override: a game-specific loading screen. */
 @font-face{font-family:Camping;src:url('/assets/NotoSansKR.ttf');font-display:swap}
-body{background:#142b32!important}
+html,body{background:#142b32!important}
 #status{font-family:Camping,system-ui,sans-serif!important;background:#142b32 url('/assets/campsite-night.png') 65% center/cover!important;isolation:isolate}
 #status:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0c1c3b33 25%,#10212f77 60%,#101f2cef);z-index:-1}
 #status-splash{display:none!important}

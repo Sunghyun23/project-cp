@@ -25,17 +25,20 @@ body{font-family:Camping,system-ui,sans-serif;font-size:16px;font-weight:500}h1{
 #skip-tutorial{width:100%;font:inherit;cursor:pointer}
 
 
-/* 세로 화면에서 원화의 오른쪽 텐트·테이블·모닥불을 함께 보여준다. */
+/* 세로 화면도 배경으로 끝까지 채우며 원화 비율은 유지한다. */
 @media (max-width: 600px) and (orientation: portrait) {
   .intro-mode #intro-field {
     background-color: #213731;
-    background-position: right 56%;
-    background-size: auto 55%;
+    background-position: 68% center;
+    background-size: cover;
     background-repeat: no-repeat;
   }
   .intro-night #intro-field { background-color: #14253b; }
-  .intro-heading { top: 4vh; }
+  .intro-heading { top: max(24px, env(safe-area-inset-top)); }
   .intro-heading h1 { font-size: clamp(32px, 9vw, 48px); margin: 10px 0; }
   .intro-actions { bottom: max(12px, env(safe-area-inset-bottom)); }
   #intro-camper { width: 90px; height: 120px; }
 }
+
+html { background: #213731; }
+#intro-field::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#10262299, transparent 45%, #10262299); }
