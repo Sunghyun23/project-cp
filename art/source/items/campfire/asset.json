@@ -90,9 +90,9 @@
   "balance": "AI prototype price 30, not final economy",
   "prompt_file": "prompt.txt",
   "deployment_verification": {
-    "revision": "30e7e57ab9ebf08243fe91d1c7285d5b34fc95b8",
-    "release": "20261129T062055Z-30e7e57ab9eb-50367",
-    "public_flow": "구매→적재→현장 설치→귀가→결산·보관 저장 확인",
+    "revision": "fce33935f09db1ea39a801e4718dd33fde6d3bb7",
+    "release": "20261129T101300Z-fce33935f09d-65760",
+    "public_web": "390x844 / 820x920 upgraded equipment and selected female sleep verified; one sleep completion request",
     "real_android_device": "미검증"
   },
   "animation_compositing": {

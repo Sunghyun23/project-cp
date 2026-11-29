@@ -5,17 +5,88 @@
   "source": "game/assets/pixel/camping-props-directions.png",
   "tool": "Existing transparent art reused; no image generation or raster modification",
   "prompt": "Existing provenance: game/assets/pixel/camping-props-directions-prompt.json",
-  "canvas_size_px": [1024,1536],
-  "cell_size_px": [256,256],
+  "canvas_size_px": [
+    1024,
+    1536
+  ],
+  "cell_size_px": [
+    256,
+    256
+  ],
   "coordinate_system": "game_z_up; image origin top-left",
   "items": {
-    "chair": {"row":1,"frame_by_angle":[3,2,1,0],"angles":[0,90,180,270],"sprite_world_width":2.7,"footprint_xyz":[1,1,1.2],"stackable":false,"can_place_on_table":false,"sittable":true,"seat_height_game_z":0.5,"approach_distance":0.95,"anchors":"camping-props-directions-metadata.json items.chair.interaction.upgraded","character_animation_by_angle":["sit_270","sit_180","sit_90","sit_0"]},
-    "table": {"row":2,"frame_by_angle":[0,1,2,3],"angles":[0,90,180,270],"sprite_world_width":3.0,"footprint_xyz":[2.1,1.4,0.9],"stackable":true,"can_place_on_table":false,"surface_height":0.9,"support_bounds":"game/data/item-surfaces.json and existing camp_editor_3d.gd table support"}
+    "chair": {
+      "row": 1,
+      "frame_by_angle": [
+        3,
+        2,
+        1,
+        0
+      ],
+      "angles": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "sprite_world_width": 2.7,
+      "footprint_xyz": [
+        1,
+        1,
+        1.2
+      ],
+      "stackable": false,
+      "can_place_on_table": false,
+      "sittable": true,
+      "seat_height_game_z": 0.5,
+      "approach_distance": 0.95,
+      "anchors": "camping-props-directions-metadata.json items.chair.interaction.upgraded",
+      "character_animation_by_angle": [
+        "sit_270",
+        "sit_180",
+        "sit_90",
+        "sit_0"
+      ]
+    },
+    "table": {
+      "row": 2,
+      "frame_by_angle": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "angles": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "sprite_world_width": 3.0,
+      "footprint_xyz": [
+        2.1,
+        1.4,
+        0.9
+      ],
+      "stackable": true,
+      "can_place_on_table": false,
+      "surface_height": 0.9,
+      "support_bounds": "game/data/item-surfaces.json and existing camp_editor_3d.gd table support"
+    }
   },
   "pivots_and_opaque_rects": "game/assets/pixel/camping-props-directions-metadata.json items.{chair,table}.frames; chair frame order above",
   "packing": "Unchanged item cells from MvpRules.java; separate from field footprint",
   "selection": "Visible alpha hit + existing minimum touch target",
   "states": "Inventory and field preview/installed share field_texture; preview opacity and installation visibility unchanged",
-  "runtime": ["game/ui/components/mvp_assets.gd", "game/ui/components/camp_editor_3d.gd"],
-  "verification": "Inventory/field image equality, all four chair directions, sleep variants; actual Android device untested"
+  "runtime": [
+    "game/ui/components/mvp_assets.gd",
+    "game/ui/components/camp_editor_3d.gd"
+  ],
+  "verification": "Inventory/field image equality, all four chair directions, sleep variants; actual Android device untested",
+  "deployment_verification": {
+    "revision": "fce33935f09db1ea39a801e4718dd33fde6d3bb7",
+    "release": "20261129T101300Z-fce33935f09d-65760",
+    "public_web": "390x844 / 820x920 upgraded equipment and selected female sleep verified; one sleep completion request",
+    "real_android_device": "미검증"
+  }
 }
