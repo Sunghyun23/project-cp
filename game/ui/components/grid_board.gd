@@ -4,6 +4,7 @@ signal cell_activated(x: int, y: int)
 signal rotate_requested
 signal item_selected(id: String)
 signal item_dropped(id: String, x: int, y: int, rotation: int)
+signal drag_requested(id: String, point: Vector2, pointer: int, grab_cell: Vector2i)
 const Assets = preload("res://ui/components/mvp_assets.gd")
 var columns := 6
 var rows := 5
@@ -19,6 +20,9 @@ var interactive := true
 var cursor := Vector2i.ZERO
 var press_position := Vector2.ZERO
 var dragged := false
+var pointer := -2
+var held_item := ""
+var grab_cell := Vector2i.ZERO
 
 func configure(width: int, height: int, items: Array, values: Dictionary, id: String, rotation: bool, has_trees: bool) -> void:
 	columns = width
@@ -69,28 +73,20 @@ func valid_at(point: Vector2i) -> bool:
 			return false
 	return true
 
-func _get_drag_data(at: Vector2) -> Variant:
-	if not interactive: return null
+func _get_drag_data(_at: Vector2) -> Variant:
+	# 터치와 마우스 모두 동일한 포인터 수명으로 처리한다.
+	return null
+
+func item_at(at: Vector2) -> String:
+	if not interactive: return ""
 	var cell:=Vector2i(at/cell_size)
 	for id in placements:
 		var pose: Dictionary=placements[id]
 		var origin:=Vector2i(pose.x,pose.y)
 		if cell-origin not in cells(id,angle_of(pose)): continue
-		selected=id
-		rotated=pose.get("rotated",false)
-		packing_angle=angle_of(pose)
-		item_selected.emit(id)
-		dragged=true
-		var preview:=TextureRect.new()
-		preview.texture=Assets.item_texture(id, id in upgraded_ids)
-		preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		preview.custom_minimum_size=Vector2(80,80)
-		preview.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-		preview.modulate.a=.8
-		set_drag_preview(preview)
-		return {"packing_item":id,"rotated":rotated,"rotation_degrees":packing_angle,"grab_cell":cell-origin}
-	return null
+		grab_cell=cell-origin
+		return id
+	return ""
 
 func _can_drop_data(at: Vector2, data: Variant) -> bool:
 	if not interactive or not data is Dictionary or not catalog.has(data.get("packing_item","")): return false
@@ -107,21 +103,20 @@ func _drop_data(at: Vector2, data: Variant) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not interactive:
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			press_position = event.position
-			dragged = false
-			grab_focus()
-		elif not dragged:
-			cursor = Vector2i(event.position / cell_size)
-			if cursor.x >= 0 and cursor.y >= 0 and cursor.x < columns and cursor.y < rows:
-				cell_activated.emit(cursor.x, cursor.y)
-		queue_redraw()
-	elif event is InputEventMouseMotion:
-		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and event.position.distance_to(press_position) > 8:
-			dragged = true
-		cursor = Vector2i(event.position / cell_size).clamp(Vector2i.ZERO, Vector2i(columns - 1, rows - 1))
-		queue_redraw()
+	if event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION: accept_event();return
+	if (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+		if pointer!=-2: accept_event();return
+		pointer=event.index if event is InputEventScreenTouch else -1
+		press_position=event.position;dragged=false
+		held_item=item_at(event.position)
+		grab_focus();queue_redraw();accept_event()
+	elif (event is InputEventMouseMotion and pointer==-1) or (event is InputEventScreenDrag and pointer==event.index):
+		if not dragged and not held_item.is_empty() and event.position.distance_to(press_position)>6:
+			dragged=true
+			drag_requested.emit(held_item,get_global_transform()*event.position,pointer,grab_cell)
+		accept_event()
+	elif (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed and pointer==-1) or (event is InputEventScreenTouch and not event.pressed and pointer==event.index):
+		pointer=-2;held_item="";dragged=false;accept_event()
 	elif event.is_pressed():
 		if event.is_action("ui_left"):
 			cursor.x = maxi(0, cursor.x - 1)
@@ -139,6 +134,9 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		accept_event()
 		queue_redraw()
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT: pointer=-2;held_item="";dragged=false
 
 func _draw() -> void:
 	for y in range(rows):

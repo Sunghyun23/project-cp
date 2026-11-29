@@ -1,4 +1,7 @@
-extends Button
+extends Control
+
+signal activated
+signal drag_requested(id: String, point: Vector2, pointer: int, grab_cell: Vector2i)
 
 const Assets=preload("res://ui/components/mvp_assets.gd")
 var item_id := ""
@@ -9,8 +12,14 @@ var footprint_cells: Array = []
 var caption := ""
 var packed := false
 var upgraded := false
+var disabled := false
+var pointer := -2
+var press_at := Vector2.ZERO
+var dragging := false
 
 func _ready() -> void:
+	focus_mode=Control.FOCUS_ALL
+	mouse_filter=Control.MOUSE_FILTER_STOP
 	var title:=Label.new()
 	title.text=caption.replace("라면 재료","라면").replace("방수 겉옷","우비")
 	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -20,6 +29,8 @@ func _ready() -> void:
 	add_child(title)
 
 func _draw() -> void:
+	draw_style_box(get_theme_stylebox("disabled" if disabled else "normal","Button"),Rect2(Vector2.ZERO,size))
+	if has_focus(): draw_style_box(get_theme_stylebox("focus","Button"),Rect2(Vector2.ZERO,size))
 	var ink := Assets.cargo_color(item_id)
 	var border := Rect2(Vector2(2, 2), size - Vector2(4, 4))
 	draw_rect(border, ink, false, 3)
@@ -49,15 +60,26 @@ func _can_drop_data(at: Vector2, data: Variant) -> bool:
 func _drop_data(at: Vector2, data: Variant) -> void:
 	get_parent()._drop_data(position+at,data)
 
-func _get_drag_data(_at: Vector2) -> Variant:
-	if disabled or not can_drag: return null
-	pressed.emit()
-	var preview:=TextureRect.new()
-	preview.texture=Assets.item_texture(item_id, upgraded)
-	preview.custom_minimum_size=Vector2(80,80)
-	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	preview.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	preview.modulate.a=.8
-	set_drag_preview(preview)
-	return {"packing_item":item_id,"rotated":item_rotated,"rotation_degrees":packing_angle,"grab_cell":Vector2i.ZERO}
+func _gui_input(event: InputEvent) -> void:
+	if disabled or not can_drag: return
+	if event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION: accept_event();return
+	if (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+		if pointer!=-2: accept_event();return
+		pointer=event.index if event is InputEventScreenTouch else -1
+		press_at=get_global_transform()*event.position
+		dragging=false
+		grab_focus();queue_redraw();accept_event()
+	elif (event is InputEventMouseMotion and pointer==-1) or (event is InputEventScreenDrag and pointer==event.index):
+		var point: Vector2=get_global_transform()*event.position
+		if not dragging and point.distance_to(press_at)>6:
+			dragging=true
+			drag_requested.emit(item_id,point,pointer,Vector2i.ZERO)
+		accept_event()
+	elif (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed and pointer==-1) or (event is InputEventScreenTouch and not event.pressed and pointer==event.index):
+		pointer=-2;dragging=false;accept_event()
+	elif event.is_action_pressed("ui_accept"):
+		activated.emit();accept_event()
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT: pointer=-2;dragging=false
+	if what in [NOTIFICATION_FOCUS_ENTER,NOTIFICATION_FOCUS_EXIT]: queue_redraw()

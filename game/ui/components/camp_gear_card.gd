@@ -34,9 +34,11 @@ func _draw() -> void:
 	if has_focus(): draw_style_box(get_theme_stylebox("focus","Button"),Rect2(Vector2.ZERO,size))
 func _gui_input(event: InputEvent) -> void:
 	if disabled: return
+	if event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION: accept_event();return
 	var down: bool = (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed)
 	var up: bool = (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed) or (event is InputEventScreenTouch and not event.pressed)
 	if down:
+		if pointer!=-2: accept_event();return
 		pointer=event.index if event is InputEventScreenTouch else -1
 		press_at=get_global_transform()*event.position
 		dragging=false;scrolling=false
@@ -50,12 +52,13 @@ func _gui_input(event: InputEvent) -> void:
 			dragging=true
 			drag_requested.emit(item_id,point,pointer)
 		accept_event()
-	elif up and pointer!=-2:
-		var was_dragging:=dragging or scrolling
+	elif up and ((event is InputEventScreenTouch and event.index==pointer) or (event is InputEventMouseButton and pointer==-1)):
 		pointer=-2;dragging=false
-		if not was_dragging and not (event is InputEventScreenTouch and event.canceled): activated.emit(item_id)
+		# 포인터는 누른 채 끌어서만 꺼낸다. 탭으로 후보를 만들지 않는다.
 		accept_event()
 	elif event.is_action_pressed("ui_accept"):
 		activated.emit(item_id);accept_event()
 func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT: pointer=-2;dragging=false;scrolling=false
+	if what==NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree(): pointer=-2;dragging=false;scrolling=false
 	if what in [NOTIFICATION_FOCUS_ENTER,NOTIFICATION_FOCUS_EXIT]: queue_redraw()

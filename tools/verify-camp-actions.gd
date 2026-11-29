@@ -44,6 +44,15 @@ func run() -> void:
 	root.size=Vector2i(820,920);await frames()
 	var card=ui.gear_cards.get_child(0)
 	var start: Vector2=card.get_global_rect().get_center()
+	for touch in [false,true]:
+		var tap: InputEvent
+		if touch:
+			tap=InputEventScreenTouch.new();tap.index=0
+		else:
+			tap=InputEventMouseButton.new();tap.button_index=MOUSE_BUTTON_LEFT
+		tap.position=start;tap.pressed=true;Input.parse_input_event(tap);await process_frame
+		tap.pressed=false;Input.parse_input_event(tap);await process_frame
+		assert(not ui.preview_dirty and not ui.external_drag,"Pointer tap must not choose a field candidate")
 	var press:=InputEventMouseButton.new();press.button_index=MOUSE_BUTTON_LEFT;press.position=start;press.pressed=true;Input.parse_input_event(press);await process_frame
 	var motion:=InputEventMouseMotion.new();motion.position=start+Vector2(-20,0);motion.button_mask=MOUSE_BUTTON_MASK_LEFT;Input.parse_input_event(motion);await process_frame
 	press.pressed=false;press.position=motion.position;Input.parse_input_event(press);await process_frame

@@ -79,7 +79,7 @@ var drop_pending := false
 var placement_error := ""
 var tick_label: Label
 var selected_ids: Array = []
-var action_buttons: Array[Button] = []
+var action_buttons: Array = []
 var gear_tray: PanelContainer
 var gear_toggle: Button
 var gear_scroll: ScrollContainer
@@ -88,6 +88,12 @@ var gear_tray_open := true
 var gear_signature := ""
 var external_drag := false
 var external_pointer := -2
+var packing_drag: Dictionary = {}
+var packing_pointer := -2
+var packing_pointer_at := Vector2.ZERO
+var packing_drag_preview: TextureRect
+var packing_tray: Control
+var packing_selection: Label
 
 func label(value: String, large: bool = false) -> Label:
 	var node := Label.new()
@@ -360,6 +366,8 @@ func note(text: String, severity: int = 0) -> void:
 	content.add_child(node)
 
 func apply_state(value: Dictionary, saving: bool, message: String, must_check: bool, request_busy: bool) -> void:
+	if not packing_drag.is_empty() and (must_check or saving or value.get("phase","") != phase() or value.get("cargo",{}) != state.get("cargo",{}) or not value.get("pack_started",false)):
+		cancel_packing_drag()
 	if must_check and (preview_dirty or installing or drop_pending):
 		external_drag=false;external_pointer=-2
 		field_editor.end_drag(true)
@@ -446,6 +454,7 @@ func apply_state(value: Dictionary, saving: bool, message: String, must_check: b
 	fit.call_deferred()
 
 func render_body() -> void:
+	if not packing_drag.is_empty(): cancel_packing_drag()
 	if content == null or state.is_empty():
 		return
 	var restore_grid_focus := board != null and board.has_focus()
@@ -824,6 +833,23 @@ func end_scenery() -> void:
 	update_placement_visibility()
 
 func _input(event: InputEvent) -> void:
+	if not packing_drag.is_empty():
+		var moving: bool=(event is InputEventMouseMotion and packing_pointer==-1) or (event is InputEventScreenDrag and event.index==packing_pointer)
+		var released: bool=(event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed and packing_pointer==-1) or (event is InputEventScreenTouch and not event.pressed and event.index==packing_pointer)
+		if moving:
+			move_packing_drag(event.position)
+			get_viewport().set_input_as_handled();return
+		if released:
+			finish_packing_drag(event.position,event is InputEventScreenTouch and event.canceled)
+			get_viewport().set_input_as_handled();return
+		if event.is_action_pressed("ui_cancel"):
+			cancel_packing_drag();get_viewport().set_input_as_handled();return
+		if event.is_action_pressed("ui_accept"):
+			get_viewport().set_input_as_handled();return
+		if event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION:
+			get_viewport().set_input_as_handled();return
+		if event is InputEventScreenTouch or event is InputEventScreenDrag:
+			get_viewport().set_input_as_handled();return
 	if external_drag:
 		var moving: bool=(event is InputEventMouseMotion and external_pointer==-1) or (event is InputEventScreenDrag and event.index==external_pointer)
 		var released: bool=(event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed and external_pointer==-1) or (event is InputEventScreenTouch and not event.pressed and event.index==external_pointer)
@@ -997,16 +1023,18 @@ func build_grid() -> void:
 	if returning:
 		content.add_child(label("못 실은 장비는 집 택배함으로 보내요. 받을 때 개당 %d원이에요." % int(state.get("parcel_fee", 5))))
 	elif field:
-		content.add_child(label("원하는 장비만 놓아요. 물건을 고르고 격자의 시작 칸을 눌러요."))
+		content.add_child(label("물건을 누른 채 끌어 원하는 칸에 놓으세요."))
 		if not state.get("packing_result", []).is_empty():
 			content.add_child(label("집에 보관한 물건: " + names(state.packing_result)))
 	else:
 		content.add_child(label("미적재품은 집에 남아요."))
+	content.add_child(label("그림을 누른 채 트렁크로 끌어 놓으세요. 실은 짐도 바로 끌어 옮길 수 있어요."))
 	if not field and not state.pack_started:
 		button(content, "45초 짐 싸기 시작", "start_pack", "", true, true)
 	var controls := HBoxContainer.new()
 	content.add_child(controls)
 	var selected_label:=label("선택: "+item_name(selected_item))
+	packing_selection=selected_label
 	selected_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	controls.add_child(selected_label)
 	var rotate := Action.instantiate()
@@ -1015,6 +1043,7 @@ func build_grid() -> void:
 	rotate.pressed.connect(rotate_packing_item)
 	controls.add_child(rotate)
 	var tray:=preload("res://ui/components/packing_tray.gd").new()
+	packing_tray=tray
 	tray.add_theme_constant_override("h_separation",6)
 	tray.add_theme_constant_override("v_separation",6)
 	tray.packed_ids=state.cargo.keys()
@@ -1036,19 +1065,21 @@ func build_grid() -> void:
 		card.custom_minimum_size=Vector2(76,104)
 		card.disabled=locked
 		action_buttons.append(card)
-		card.pressed.connect(func():
+		card.activated.connect(func():
 			selected_item=card.item_id
 			item_rotated=card.item_rotated
 			packing_rotation=card.packing_angle
 			selected_label.text="선택: "+item_name(selected_item)
 			update_grid()
 			if board != null: board.grab_focus())
+		card.drag_requested.connect(begin_packing_drag)
 		tray.add_child(card)
 	var viewport := ScrollContainer.new()
 	viewport.custom_minimum_size.y = (6 if field else 5) * 48 + 14
 	viewport.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_child(viewport)
 	board = Board.new()
+	board.drag_requested.connect(begin_packing_drag)
 	board.upgraded_ids = state.get("gear_upgrades", [])
 	board.cursor = last_cursor
 	board.cell_activated.connect(func(x: int, y: int): act("place_item", selected_item, {"x":x, "y":y, "rotated":item_rotated,"rotation_degrees":packing_rotation}))
@@ -1106,6 +1137,9 @@ func rotate_packing_item() -> void:
 	if locked: return
 	packing_rotation=(packing_rotation+90)%360
 	item_rotated=packing_rotation%180!=0
+	if not packing_drag.is_empty():
+		packing_drag.rotation_degrees=packing_rotation
+		packing_drag.rotated=item_rotated
 	if get_viewport().gui_is_dragging():
 		var drag_data: Variant=get_viewport().gui_get_drag_data()
 		if drag_data is Dictionary and drag_data.get("packing_item","")==selected_item:
@@ -1117,6 +1151,64 @@ func rotate_packing_item() -> void:
 			card.packing_angle=packing_rotation
 			card.queue_redraw()
 	update_grid()
+	if not packing_drag.is_empty(): move_packing_drag(packing_pointer_at)
+
+func packing_visible_rect(control: Control) -> Rect2:
+	var bounds := control.get_global_rect()
+	var parent := control.get_parent()
+	while parent is Control:
+		if parent.clip_contents: bounds=bounds.intersection(parent.get_global_rect())
+		parent=parent.get_parent()
+	return bounds
+
+func begin_packing_drag(id: String, point: Vector2, pointer: int, grab_cell: Vector2i) -> void:
+	if locked or not state.get("pack_started",false) or phase() not in ["packing","return_pack"] or not packing_drag.is_empty(): return
+	selected_item=id
+	if is_instance_valid(packing_selection): packing_selection.text="선택: "+item_name(id)
+	packing_rotation=Board.angle_of(state.get("cargo",{}).get(id,{}))
+	for card in action_buttons:
+		if card is PackingItem and card.item_id==id: packing_rotation=card.packing_angle
+	item_rotated=packing_rotation%180!=0
+	packing_drag={"packing_item":id,"rotated":item_rotated,"rotation_degrees":packing_rotation,"grab_cell":grab_cell}
+	packing_pointer=pointer
+	board.grab_focus()
+	packing_drag_preview=TextureRect.new()
+	packing_drag_preview.texture=Assets.item_texture(id,id in state.get("gear_upgrades",[]))
+	packing_drag_preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	packing_drag_preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	packing_drag_preview.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	packing_drag_preview.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	packing_drag_preview.size=Vector2(88,88)
+	packing_drag_preview.modulate.a=.8
+	packing_drag_preview.z_index=100
+	add_child(packing_drag_preview)
+	update_grid()
+	move_packing_drag(point)
+
+func move_packing_drag(point: Vector2) -> void:
+	packing_pointer_at=point
+	if is_instance_valid(packing_drag_preview): packing_drag_preview.global_position=point-Vector2(44,72)
+	if is_instance_valid(board):
+		board._can_drop_data(board.get_global_transform().affine_inverse()*point,packing_drag)
+
+func finish_packing_drag(point: Vector2, cancelled: bool = false) -> void:
+	var data := packing_drag.duplicate()
+	var to_board := not cancelled and not locked and is_instance_valid(board) and packing_visible_rect(board).has_point(point)
+	var to_tray: bool = not cancelled and not locked and is_instance_valid(packing_tray) and packing_visible_rect(packing_tray).has_point(point) and state.get("cargo",{}).has(data.get("packing_item",""))
+	cancel_packing_drag()
+	if to_board:
+		board._drop_data(board.get_global_transform().affine_inverse()*point,data)
+	elif to_tray:
+		act("remove_item",str(data.packing_item))
+
+func cancel_packing_drag() -> void:
+	packing_drag.clear();packing_pointer=-2
+	if is_instance_valid(packing_drag_preview): packing_drag_preview.queue_free()
+	packing_drag_preview=null
+	if is_instance_valid(board):
+		board.pointer=-2;board.held_item="";board.dragged=false;board.queue_redraw()
+	for card in action_buttons:
+		if is_instance_valid(card) and card is PackingItem: card.pointer=-2;card.dragging=false
 
 func fit() -> void:
 	if dock == null:
@@ -1159,6 +1251,13 @@ func fit() -> void:
 	dock.position = Vector2(floorf((size.x - width) / 2), dock_bottom - dock.size.y)
 
 func _process(delta: float) -> void:
+	if not packing_drag.is_empty() and scroll.visible:
+		var area := scroll.get_global_rect()
+		if area.has_point(packing_pointer_at):
+			var direction := -1 if packing_pointer_at.y<area.position.y+36 else 1 if packing_pointer_at.y>area.end.y-36 else 0
+			if direction!=0:
+				scroll.scroll_vertical+=direction*maxi(1,int(300*delta))
+				move_packing_drag(packing_pointer_at)
 	if state.is_empty() or is_instance_valid(sleep_scene):
 		return
 	var active := not bool(JavaScriptBridge.eval("document.hidden")) if OS.has_feature("web") else DisplayServer.window_is_focused()
@@ -1176,5 +1275,6 @@ func _process(delta: float) -> void:
 			action_requested.emit("tick", "", {"elapsed_ms":duration})
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not packing_drag.is_empty(): cancel_packing_drag()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and external_drag:
 		cancel_field()
