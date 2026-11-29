@@ -1,0 +1,145 @@
+{
+  "status": "runtime_integrated",
+  "reference": "사용자 첨부 현장 장비 시안",
+  "tool": "ImageGen 및 알파 분리·160px 셀 리샘플링",
+  "prompt": "기본 스툴·버너·침낭·올리브 랜턴과 업그레이드 접이식 테이블·구리 랜턴을 사용자 이미지에서 분리 가능한 픽셀 스프라이트로 재현",
+  "source_filename": [
+    "exec-3566d270-bd74-4721-a538-ba66f5bd7439.png",
+    "exec-0fabfdb4-7af3-421a-ad4c-f5f89b03d526.png"
+  ],
+  "runtime_atlas": "game/assets/pixel/starter-gear.png",
+  "runtime_selection": "game/ui/components/mvp_assets.gd",
+  "canvas_px": [
+    640,
+    960
+  ],
+  "cell_px": [
+    160,
+    160
+  ],
+  "alpha": true,
+  "pixel_origin": "top_left",
+  "pivot_px": [
+    80,
+    128
+  ],
+  "angles_degrees_by_column": [
+    0,
+    90,
+    180,
+    270
+  ],
+  "items": {
+    "sleeping_bag": {
+      "tier": "basic",
+      "row_zero_based": 2,
+      "footprint_z_up": [
+        0.75,
+        1.75,
+        0.12
+      ],
+      "cargo_cells": [
+        1,
+        2
+      ],
+      "stackable": false,
+      "can_place_on_table": false,
+      "direction_mapping": [
+        "source",
+        "mirror_y",
+        "rotate_180",
+        "mirror_x"
+      ]
+    },
+    "lantern": {
+      "tier": "basic",
+      "row_zero_based": 5,
+      "same_sprite_all_angles": true,
+      "footprint_z_up": [
+        0.5,
+        0.7,
+        1.0
+      ],
+      "cargo_cells": [
+        1,
+        2
+      ],
+      "stackable": false,
+      "can_place_on_table": true,
+      "light_runtime": "game/effects/camp_effects_3d.gd",
+      "upgraded_atlas": "game/assets/pixel/camping-props-directions.png",
+      "upgraded_row_zero_based": 3,
+      "basic_source": "exec-676d311c-7c4b-401c-b4bd-5da52c48d9c4.png / 발광부를 위로 놓은 둥근 사각 LED",
+      "basic_light_offset_game_z": 0.2
+    },
+    "stove": {
+      "tier": "basic",
+      "row_zero_based": 1,
+      "footprint_z_up": [
+        1.4,
+        0.7,
+        0.65
+      ],
+      "can_place_on_table": true,
+      "stackable": false,
+      "cargo_cells": [
+        2,
+        1
+      ]
+    },
+    "table": {
+      "tier": "upgraded",
+      "atlas": "game/assets/pixel/starter-furniture.png",
+      "cell_px": [
+        256,
+        256
+      ],
+      "row_zero_based": 0,
+      "pivot_px": [
+        128,
+        192
+      ],
+      "footprint_z_up": [
+        2.1,
+        1.4,
+        0.9
+      ],
+      "stackable": true,
+      "surface_height": 0.9,
+      "basic_atlas": "game/assets/pixel/camping-props-directions.png",
+      "finish_by_tier": {
+        "basic": "무광 갈색 목재와 톤을 낮춘 철물",
+        "upgraded": "업그레이드 의자 나무 프레임과 맞춘 따뜻한 갈색"
+      }
+    },
+    "chair": {
+      "tier": "basic",
+      "atlas": "game/assets/pixel/starter-furniture.png",
+      "cell_px": [
+        256,
+        256
+      ],
+      "row_zero_based": 1,
+      "pivot_px": [
+        128,
+        192
+      ],
+      "footprint_z_up": [
+        1,
+        1,
+        1.2
+      ],
+      "stackable": false,
+      "can_place_on_table": false,
+      "sittable": true,
+      "seat_anchor_px": [
+        128,
+        160
+      ],
+      "approach_distance": 0.95,
+      "occlusion": "좌판 기준 y=160 이하만 착석 캐릭터 앞에 그린다."
+    }
+  },
+  "selection_and_placement": "현장·목록 기본/업그레이드 분기에 적용. 기존 배치 경계, 점유 판정 및 조명 설정 재사용.",
+  "verification": "Godot 현장 텍스처 및 기본·업그레이드 비교 이미지 확인. 착석 테스트로 기본형 전경이 좌판 아래만 포함하는지 검사."
+}

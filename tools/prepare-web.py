@@ -30,7 +30,8 @@ html = html[:start] + '''
  <p id="loading-tip">따뜻한 커피 한 잔처럼 느긋하게 기다려 주세요.</p><p class="loading-footer">첫 방문에는 조금 더 걸릴 수 있어요.</p></div>
 </div>''' + html[end:]
 html = html.replace('statusProgress.max = total;', '''statusProgress.max = total;
-                    const ratio = current / total;
+                    const ratio = Math.min(1, Math.max(0, current / total));
+                    statusProgress.value = ratio * total;
                     document.getElementById('camp-percentage').textContent = Math.floor(ratio * 100) + '%';
                     document.getElementById('loading-stage').textContent = ratio >= 1 ? '마지막으로 캠프 둘러보는 중' : '캠핑 장비 챙기는 중';
                     document.getElementById('loading-tip').textContent = ['호숫가에 텐트 칠 자리를 찾고 있어요.', '커피와 토스트도 잊지 않고 챙겼어요.', '따뜻한 불 앞에서 잠시 쉬어 가요.'][Math.min(2, Math.floor(ratio * 3))];''')

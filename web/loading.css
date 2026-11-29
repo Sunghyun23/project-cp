@@ -13,3 +13,5 @@ html,body{background:#142b32!important}
 #status-notice{position:absolute;bottom:20px;background:#502f32!important;max-width:600px;font-size:12px;z-index:3}
 @media(max-height:550px){.camp-loading{flex-direction:row;justify-content:space-around;padding:22px;gap:30px}.loading-heading{flex:1}.loading-heading h1{font-size:25px}.loading-card{width:330px;padding:18px}.loading-heading span{letter-spacing:1px}}
 @media(prefers-reduced-motion:no-preference){.loading-card .tag:before{animation:camp-pulse 1.6s ease-in-out infinite alternate}@keyframes camp-pulse{to{opacity:.45}}}
+
+@media(orientation:portrait){#status{background-position:68% bottom!important;background-size:auto 130%!important}.camp-loading{padding-bottom:clamp(14px,3vh,28px)}}

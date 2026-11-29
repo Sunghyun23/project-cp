@@ -82,13 +82,16 @@ static func suitable(state: Dictionary) -> bool:
 static func uses_starter_atlas(id: String, upgraded: bool) -> bool:
 	return id == "sleeping_bag" or (not upgraded and id in ["tent", "stove", "lantern"])
 
+static func uses_starter_furniture(id: String, upgraded: bool) -> bool:
+	return (id == "table" and upgraded) or (id == "chair" and not upgraded)
+
 static func field_texture(id: String, angle: int = 0, upgraded: bool = false) -> Texture2D:
 	var reference := reference_gear_key(id,upgraded)
 	if not reference.is_empty(): return reference_texture(reference,angle)
 	if uses_starter_atlas(id, upgraded):
 		var canvas_row := 0 if id == "tent" else 1 if id == "stove" else 5 if id == "lantern" else 3 if upgraded else 2
 		return starter_texture(canvas_row, posmod(angle / 90, 4))
-	if not upgraded and id in ["table", "chair"]:
+	if uses_starter_furniture(id, upgraded):
 		var furniture := AtlasTexture.new()
 		furniture.atlas = STARTER_FURNITURE
 		furniture.region = Rect2(Vector2i(posmod(angle / 90, 4), 0 if id == "table" else 1) * 256, Vector2i(256, 256))
@@ -111,7 +114,7 @@ static func field_pivot(id: String, angle: int, upgraded: bool = false) -> Vecto
 		var pivot: Array=meta.pivot_px_by_angle[str(posmod(angle,360))]
 		return Vector2(float(pivot[0])/float(meta.cell_size_px[0]),float(pivot[1])/float(meta.cell_size_px[1]))
 	if uses_starter_atlas(id, upgraded): return Vector2(.5, .8)
-	if not upgraded and id in ["table", "chair"]: return Vector2(.5, .75)
+	if uses_starter_furniture(id, upgraded): return Vector2(.5, .75)
 	if id=="chair" and upgraded:
 		var frame: Dictionary=directional_meta.items.chair.frames[3-posmod(angle/90,4)]
 		return Vector2(frame.pivot_px[0],frame.pivot_px[1])/256.0
@@ -124,7 +127,7 @@ static func field_sprite_width(id: String, upgraded: bool = false) -> float:
 	if not reference.is_empty(): return float(reference_gear[reference].sprite_world_width)
 	if uses_starter_atlas(id, upgraded):
 		return 3.65 if id == "tent" else 2.4 if id == "stove" else 1.30 if id == "lantern" else 160.0 / 52.0
-	if not upgraded and id in ["table", "chair"]: return 256.0 / 47.0
+	if uses_starter_furniture(id, upgraded): return 256.0 / 47.0
 	if id=="chair": return 2.7
 	if id=="table": return 3.0
 	return float(directional_meta.items[id].sprite_world_width)

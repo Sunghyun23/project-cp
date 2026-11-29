@@ -188,7 +188,7 @@ func show_stamp(choice: String) -> void:
 	if stamp_tween != null: stamp_tween.kill()
 	var approving := choice == "approve"
 	stamp_mark.text = "결재" if approving else "보완 요청"
-	stamp_mark.add_theme_font_size_override("font_size", 48 if approving else 37)
+	stamp_mark.add_theme_font_size_override("font_size", mini(46 if approving else 36, maxi(20, int(size.x * .11))))
 	var ink := Color("a4312e") if approving else Color("31577f")
 	stamp_mark.add_theme_color_override("font_color", ink)
 	var seal: StyleBoxFlat = stamp_mark.get_theme_stylebox("normal")
@@ -197,12 +197,12 @@ func show_stamp(choice: String) -> void:
 	stamp_mark.position = get_global_transform().affine_inverse() * papers.get_global_rect().get_center() - stamp_mark.size * 0.5
 	stamp_mark.pivot_offset = stamp_mark.size * 0.5
 	stamp_mark.rotation_degrees = -12
-	stamp_mark.scale = Vector2.ONE * 1.7
+	stamp_mark.scale = Vector2.ONE * .82
 	stamp_mark.modulate.a = 1
 	stamp_mark.show()
 	stamp_sound.play()
 	stamp_tween = create_tween()
-	stamp_tween.tween_property(stamp_mark, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	stamp_tween.tween_property(stamp_mark, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	stamp_tween.tween_interval(0.18)
 	stamp_tween.tween_property(stamp_mark, "modulate:a", 0.0, 0.16)
 	stamp_tween.tween_callback(stamp_mark.hide)

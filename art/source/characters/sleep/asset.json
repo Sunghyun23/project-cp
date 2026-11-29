@@ -6,9 +6,9 @@
   "status": "runtime_integrated",
   "reference": "사용자가 제공한 여성(왼쪽)·남성(오른쪽) 취침 시안과 기존 인게임 캐릭터 화면",
   "coordinate_system": "원점은 뷰포트 너비 50%, 높이 76%의 텐트 바닥 기준점. 슬롯과 너비는 텐트 너비 단위.",
-  "tool": "시안과 기존 게임 스프라이트를 참조한 ImageGen 원화와 투명 PNG 분리. 기존 남색 누빔 침낭 외곽에 남은 텐트 바닥 픽셀을 알파 마스크로 정리했다.",
-  "prompt": "기존 여성의 단발·주황 멜빵바지와 남성의 짧은 갈색 머리·올리브 조끼를 바탕으로, 후드 안에서 잠드는 맨머리와 팔을 베고 옆으로 누운 전신을 각각 제작.",
-  "cargo_source": "서버의 cargo 키와 gear_upgrades 등급. 장소는 place 키로 선택. 이 스프라이트의 슬롯은 취침 연출용이며 기존 장비의 현장 피벗, 회전, 충돌, 적재 데이터는 원래 메타데이터를 사용.",
+  "tool": "시안과 기존 게임 스프라이트를 참조한 ImageGen 원화와 투명 PNG 분리. 기존 남색 누빔 침낭 외곽에 남은 텐트 바닥 픽셀을 알파 마스크로 정리했다. 현장 장비와 맞추기 위해 두 랜턴은 현장 시안의 동일 스프라이트를 사용하고 기본 침낭은 사람이 들어간 부피에 맞춰 제작했으며 주황 A자 텐트는 취침 시점용으로 제작했다.",
+  "prompt": "기존 여성의 단발·주황 멜빵바지와 남성의 짧은 갈색 머리·올리브 조끼를 바탕으로, 후드 안에서 잠드는 맨머리와 팔을 베고 옆으로 누운 전신을 각각 제작. 업그레이드 텐트는 주황색 A자 능선·교차 나무봉·아이보리 열린 플랩을 갖춘 현장 모델을 취침 시점으로 재현.",
+  "equipment_source": "서버가 저장한 field 설치 장비 키와 gear_upgrades 등급. 장소는 place 키로 선택. 이 스프라이트의 슬롯은 취침 연출용이며 기존 장비의 현장 피벗, 회전, 충돌, 적재 데이터는 원래 메타데이터를 사용.",
   "animation": {
     "action": "sleep",
     "duration_seconds": 2.65,
@@ -36,6 +36,16 @@
       "bubble_anchor": [
         0.137,
         -0.289
+      ],
+      "basic_bag_head_slot": [
+        0.106,
+        -0.429
+      ],
+      "basic_bag_head_width": 0.145,
+      "basic_bag_head_tilt_radians": 0.18,
+      "basic_bag_bubble_offset_before_tilt": [
+        0.06,
+        0.089
       ]
     },
     "female_clothing": {
@@ -80,33 +90,37 @@
     "lantern": {
       "output": "game/assets/pixel/sleep/lantern.png",
       "canvas_px": [
-        168,
-        300
+        359,
+        420
       ],
       "alpha": true,
       "kind": "sleep_only_item_variant",
-      "source": "사용자 취침 시안 기반 개별 장비 스프라이트",
+      "source": "exec-676d311c-7c4b-401c-b4bd-5da52c48d9c4.png / 사용자 사진의 둥근 사각형 LED 랜턴",
       "slot_origin": [
         0.009,
         -0.626
       ],
-      "relative_width": 0.077,
+      "relative_width": 0.106,
       "carried_item_id": "lantern",
       "upgraded": false,
       "slot_without_tent": [
         0.265,
         -0.17
+      ],
+      "slot_inside_upgraded_tent": [
+        -0.082,
+        -0.56
       ]
     },
     "lantern_upgraded": {
       "output": "game/assets/pixel/sleep/lantern_upgraded.png",
       "canvas_px": [
-        171,
-        300
+        246,
+        420
       ],
       "alpha": true,
       "kind": "sleep_only_item_variant",
-      "source": "사용자 취침 시안 기반 개별 장비 스프라이트",
+      "source": "현장 장비와 동일한 ImageGen exec-0fabfdb4-7af3-421a-ad4c-f5f89b03d526.png",
       "slot_origin": [
         0.009,
         -0.626
@@ -117,6 +131,10 @@
       "slot_without_tent": [
         0.265,
         -0.17
+      ],
+      "slot_inside_upgraded_tent": [
+        -0.082,
+        -0.56
       ]
     },
     "male": {
@@ -136,6 +154,16 @@
       "bubble_anchor": [
         0.137,
         -0.289
+      ],
+      "basic_bag_head_slot": [
+        0.106,
+        -0.429
+      ],
+      "basic_bag_head_width": 0.145,
+      "basic_bag_head_tilt_radians": 0.18,
+      "basic_bag_bubble_offset_before_tilt": [
+        0.06,
+        0.089
       ]
     },
     "male_clothing": {
@@ -160,20 +188,20 @@
     "sleeping_bag": {
       "output": "game/assets/pixel/sleep/sleeping_bag.png",
       "canvas_px": [
-        224,
-        120
+        520,
+        349
       ],
       "alpha": true,
       "kind": "sleep_only_item_variant",
-      "source": "game/assets/pixel/open-tent-sleep.png",
+      "source": "현장용 남색 직사각형 침낭을 바탕으로 몸의 부피와 접힌 안감을 그린 ImageGen exec-6480fbdc-c5d2-4bc3-8058-bd3a6774dd3d.png",
       "slot_origin": [
         -0.23,
-        -0.433
+        -0.39
       ],
       "relative_width": 0.51,
       "carried_item_id": "sleeping_bag",
       "upgraded": false,
-      "relative_height": 0.38
+      "relative_height": 0.34
     },
     "sleeping_bag_upgraded": {
       "output": "game/assets/pixel/sleep/sleeping_bag_upgraded.png",
@@ -213,19 +241,36 @@
     "tent_upgraded": {
       "output": "game/assets/pixel/sleep/tent_upgraded.png",
       "canvas_px": [
-        394,
-        300
+        495,
+        420
       ],
       "alpha": true,
       "kind": "sleep_only_item_variant",
-      "source": "사용자 취침 시안 기반 개별 장비 스프라이트",
+      "source": "ImageGen exec-4cf52c6d-2a9e-4bb0-bf79-27b91a8ed3ce.png, 현장 주황 A자 텐트 기준",
       "slot_origin": [
         -0.5,
-        -0.74
+        -0.76
       ],
       "relative_width": 1,
       "carried_item_id": "tent",
-      "upgraded": true
+      "upgraded": true,
+      "relative_height": 0.76
+    },
+    "lantern_ground": {
+      "output": "game/assets/pixel/sleep/lantern_ground.png",
+      "canvas_px": [
+        420,
+        321
+      ],
+      "alpha": true,
+      "kind": "sleep_only_item_variant",
+      "source": "exec-676d311c-7c4b-401c-b4bd-5da52c48d9c4.png / 손잡이를 접고 발광부가 위를 향하도록 뒤집은 기본 랜턴",
+      "slot_x": 0.265,
+      "base_height": -0.083,
+      "relative_width": 0.106,
+      "carried_item_id": "lantern",
+      "upgraded": false,
+      "when": "실제 필드에 기본 랜턴만 있고 텐트는 없을 때"
     }
   },
   "verification": {
@@ -235,6 +280,13 @@
       844
     ],
     "hardware": "Android 실기기 미실행",
-    "combinations": "여성·남성 각각 적재 장비 8조합과 등급 설정 3종을 렌더링"
+    "combinations": "여성·남성 각각 설치 장비 8조합과 등급 설정 4종을 렌더링"
+  },
+  "upgraded_tent_sleeper_layout": {
+    "offset": [
+      -0.085,
+      -0.012
+    ],
+    "scale": 0.83
   }
 }

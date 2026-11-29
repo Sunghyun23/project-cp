@@ -18,7 +18,7 @@ static func apply(node: Node, compact: bool) -> void:
 		if not node.has_meta("base_ui_font"):
 			node.set_meta("base_ui_font", node.get_theme_font_size("font_size"))
 		var original: int = node.get_meta("base_ui_font")
-		var target := maxi(original, 24) if compact else original
+		var target := maxi(original, int(node.get_meta("compact_ui_font", 24))) if compact else original
 		if node.get_theme_font_size("font_size") != target:
 			node.add_theme_font_size_override("font_size", target)
 	if node is Button:

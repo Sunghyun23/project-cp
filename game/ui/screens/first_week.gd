@@ -5,6 +5,7 @@ signal reload_requested
 signal account_requested
 signal office_action_requested(command: String, choice: String, extra: Dictionary)
 
+const Surfaces = preload("res://ui/theme/camp_surfaces.gd")
 const UiInput = preload("res://ui/ui_input.gd")
 const ROOM = preload("res://assets/pixel/workroom-day.png")
 const Paper = preload("res://ui/components/paper_panel.tscn")
@@ -14,10 +15,12 @@ const Notice = preload("res://ui/components/notice.tscn")
 var scenery: TextureRect
 var header: VBoxContainer
 var title: Label
+var title_sign: PanelContainer
 var week_label: Label
 var money_chip: PanelContainer
 var stamina_chip: PanelContainer
 var dock: PanelContainer
+var clip: TextureRect
 var guide: Label
 var result_label: Label
 var notice: PanelContainer
@@ -64,32 +67,49 @@ func _ready() -> void:
 	header.size.x = size.x - 40
 	header.add_theme_constant_override("separation", 12)
 	add_child(header)
+	var status_frame := PanelContainer.new()
+	status_frame.add_theme_stylebox_override("panel", Surfaces.panel(Surfaces.WOOD_HUD, Vector4(10, 7, 10, 7)))
+	header.add_child(status_frame)
 	var top := HBoxContainer.new()
-	header.add_child(top)
-	week_label = label("첫 번째 주말을 향해", 16, true)
+	top.add_theme_constant_override("separation", 5)
+	status_frame.add_child(top)
+	week_label = label("1주 · 월요일", 16, true)
 	week_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(week_label)
+	money_chip = Chip.instantiate()
+	stamina_chip = Chip.instantiate()
+	for chip in [money_chip, stamina_chip]:
+		chip.custom_minimum_size = Vector2.ZERO
+		chip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var value: Label = chip.get_node("Value")
+		value.text = "0원" if chip == money_chip else "0/100"
+		value.add_theme_font_size_override("font_size", 16)
+		value.add_theme_color_override("font_color", Color("fff2d9"))
+		value.set_meta("compact_ui_font", 16)
+		top.add_child(Surfaces.icon(Surfaces.COIN if chip == money_chip else Surfaces.HEART, Vector2(16, 16)))
+		top.add_child(chip)
+	week_label.set_meta("compact_ui_font", 16)
 	account_button = Action.instantiate()
 	account_button.text = "계정"
 	account_button.custom_minimum_size.x = 64
+	account_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	account_button.visible = OS.has_feature("web")
+	account_button.set_meta("compact_ui_font", 17)
 	account_button.pressed.connect(func(): account_requested.emit())
-	top.add_child(account_button)
-	title = label("주말을 기다리는 월요일", 32, true)
-	header.add_child(title)
-	var stats := HFlowContainer.new()
-	stats.add_theme_constant_override("h_separation", 8)
-	stats.add_theme_constant_override("v_separation", 8)
-	header.add_child(stats)
-	money_chip = Chip.instantiate()
-	money_chip.get_node("Value").text = "소지금 · 0원"
-	stats.add_child(money_chip)
-	stamina_chip = Chip.instantiate()
-	stamina_chip.get_node("Value").text = "체력 · 0 / 100"
-	stats.add_child(stamina_chip)
+	header.add_child(account_button)
+	title_sign = PanelContainer.new()
+	title_sign.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	title_sign.add_theme_stylebox_override("panel", Surfaces.panel(Surfaces.WOOD_SIGN, Vector4(13, 10, 14, 10)))
+	header.add_child(title_sign)
+	title = label("주말을 기다리는 월요일", 27, true)
+	title.set_meta("compact_ui_font", 27)
+	title_sign.add_child(title)
 	dock = Paper.instantiate()
+	dock.add_theme_stylebox_override("panel", Surfaces.panel(Surfaces.CLIPBOARD, Vector4(22, 26, 22, 16)))
 	dock.custom_minimum_size.x = minf(520, size.x - 40)
 	add_child(dock)
+	clip = Surfaces.icon(Surfaces.CLIP, Vector2(112, 42))
+	add_child(clip)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
 	dock.add_child(column)
@@ -125,7 +145,9 @@ func _ready() -> void:
 	mailbox_button.text = "집 택배함"
 	mailbox_button.pressed.connect(func():
 		mailbox_dialog.popup_centered(Vector2i(mini(390, int(size.x) - 24), 0)))
-	column.add_child(mailbox_button)
+	mailbox_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	mailbox_button.set_meta("compact_ui_font", 17)
+	header.add_child(mailbox_button)
 	mailbox_dialog = AcceptDialog.new()
 	mailbox_dialog.title = "집 택배함"
 	mailbox_dialog.ok_button_text = "닫기"
@@ -155,10 +177,11 @@ func _ready() -> void:
 func apply_state(value: Dictionary, saving: bool, message: String, check_required: bool) -> void:
 	snapshot = value
 	pending = saving or check_required
-	week_label.text = "첫 번째 주말을 향해" if int(value.get("week", 1)) == 1 else "%d번째 주말을 향해" % int(value.get("week", 1))
-	money_chip.get_node("Value").text = "소지금 · %d원" % int(value.get("money", 0))
-	stamina_chip.get_node("Value").text = "체력 · %d / 100" % int(value.get("stamina", 0))
-	guide.text = "시작한 서류 검토를 이어서 할 수 있어요." if value.has("office_task") else "20초 동안 서류를 검토해 캠핑 비용을 모아요.\n간단 업무로 바로 마칠 수도 있어요."
+	var day: String = ["월", "화", "수", "목", "금"][clampi(int(value.get("day", 0)), 0, 4)]
+	week_label.text = "%d주 · %s요일" % [int(value.get("week", 1)), day]
+	money_chip.get_node("Value").text = "%d원" % int(value.get("money", 0))
+	stamina_chip.get_node("Value").text = "%d/100" % int(value.get("stamina", 0))
+	guide.text = "시작한 서류 검토를 이어서 할 수 있어요." if value.has("office_task") else "20초 동안 서류를 검토해 캠핑 비용을 모아요."
 	result_label.text = outcome
 	result_label.visible = not outcome.is_empty()
 	notice.visible = saving or check_required
@@ -218,8 +241,8 @@ func show_result(before: Dictionary, after: Dictionary) -> void:
 	var earned := int(after.get("money", 0)) - int(before.get("money", 0))
 	var spent := int(before.get("stamina", 0)) - int(after.get("stamina", 0))
 	guide.text = "오늘도 수고했어요."
-	money_chip.get_node("Value").text = "소지금 · %d원" % int(after.get("money", 0))
-	stamina_chip.get_node("Value").text = "체력 · %d / 100" % int(after.get("stamina", 0))
+	money_chip.get_node("Value").text = "%d원" % int(after.get("money", 0))
+	stamina_chip.get_node("Value").text = "%d/100" % int(after.get("stamina", 0))
 	outcome = "%s요일 수입  %+d원 · 체력  -%d" % [day, earned, spent]
 	result_label.text = outcome
 	result_label.visible = true
@@ -234,15 +257,22 @@ func fit() -> void:
 	metrics.apply(header, size.x <= 960)
 	metrics.apply(dock, size.x <= 960)
 	var narrow := size.x < 760
+	var short_landscape := size.y < 520 and size.x >= 650
 	var margin := 20.0 if narrow else 36.0
 	var day: String = ["월", "화", "수", "목", "금"][clampi(int(snapshot.get("day", 0)), 0, 4)]
 	title.text = "주말을 기다리는\n%s요일" % day if narrow else "주말을 기다리는 %s요일" % day
 	header.position = Vector2(margin, margin)
-	header.size = Vector2(size.x - margin * 2, 0)
-	var width := minf(520, size.x - margin * 2)
+	var header_width := size.x * .43 - margin if short_landscape else size.x - margin * 2
+	title_sign.custom_minimum_size.x = minf(270, header_width)
+	header.size = Vector2(header_width, 0)
+	var width := minf(520, size.x * .54 - margin if short_landscape else size.x - margin * 2)
 	dock.custom_minimum_size.x = width
 	dock.size = Vector2(width, 0)
 	dock.position = Vector2(floorf((size.x - width) / 2), maxf(header.position.y + header.size.y + 24, size.y - dock.size.y - margin))
+	if short_landscape:
+		dock.position = Vector2(size.x - width - margin, maxf(margin + 21, size.y - dock.size.y - margin))
+	clip.size = Vector2(112, 42)
+	clip.position = dock.position + Vector2((width - clip.size.x) * .5, -24)
 	var factor := maxf(size.x / ROOM.get_width(), size.y / ROOM.get_height())
 	var source_size := size / factor
 	var crop := AtlasTexture.new()

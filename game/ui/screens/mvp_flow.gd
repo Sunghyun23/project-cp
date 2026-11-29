@@ -10,6 +10,7 @@ signal installation_completed
 signal account_requested
 const Assets = preload("res://ui/components/mvp_assets.gd")
 const Catalog = preload("res://ui/components/character_catalog.gd")
+const Surfaces = preload("res://ui/theme/camp_surfaces.gd")
 const UiInput = preload("res://ui/ui_input.gd")
 const Editor3D = preload("res://ui/components/camp_editor_3d.gd")
 const Board = preload("res://ui/components/grid_board.gd")
@@ -28,6 +29,7 @@ var sleep_scene: Control
 var status_bar: PanelContainer
 var status_row: HBoxContainer
 var camp_menu: HBoxContainer
+var camp_menu_frame: Panel
 var options: MenuButton
 var forecast_button: Button
 var scenery_toggle: Button
@@ -122,6 +124,11 @@ func _ready() -> void:
 	status_row = HBoxContainer.new()
 	status_row.add_theme_constant_override("separation", 5)
 	status_bar.add_child(status_row)
+	camp_menu_frame = Panel.new()
+	camp_menu_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	camp_menu_frame.z_index = 21
+	camp_menu_frame.add_theme_stylebox_override("panel", Surfaces.panel(Surfaces.WOOD_DOCK))
+	add_child(camp_menu_frame)
 	camp_menu = HBoxContainer.new()
 	camp_menu.z_index = 22
 	camp_menu.add_theme_constant_override("separation", 4)
@@ -203,16 +210,10 @@ func _ready() -> void:
 	for chip in [money, stamina]:
 		chip.custom_minimum_size = Vector2.ZERO
 		chip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		status_row.add_child(Surfaces.icon(Surfaces.COIN if chip == money else Surfaces.HEART, Vector2(16, 16)))
 		status_row.add_child(chip)
 	status_row.move_child(options, -1)
-	var strip := StyleBoxFlat.new()
-	strip.bg_color = Color("24362deb")
-	strip.border_color = Color("8b634a")
-	strip.set_border_width_all(2)
-	strip.set_corner_radius_all(6)
-	strip.content_margin_left = 9
-	strip.content_margin_right = 5
-	status_bar.add_theme_stylebox_override("panel", strip)
+	status_bar.add_theme_stylebox_override("panel", Surfaces.panel(Surfaces.WOOD_HUD, Vector4(10, 4, 6, 4)))
 	options.custom_minimum_size = Vector2(36, 42)
 	dock = Paper.instantiate()
 	dock.custom_minimum_size.x = minf(700, size.x - 24)
@@ -267,12 +268,17 @@ func _ready() -> void:
 	placement_done.pressed.connect(func(): act("setup_done"))
 	placement_controls.add_child(placement_done)
 	placement_done.custom_minimum_size = Vector2(144,56)
-	scenery_hint=label("터치: 이동 · 의자에 앉기")
+	scenery_hint=label("터치: 이동 · 앉기")
 	scenery_hint.add_theme_color_override("font_color",Color("fff7df"))
 	scenery_hint.add_theme_color_override("font_shadow_color",Color("213428"))
 	scenery_hint.add_theme_constant_override("shadow_offset_x",2)
 	scenery_hint.add_theme_constant_override("shadow_offset_y",2)
 	scenery_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	scenery_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var hint_background := StyleBoxFlat.new()
+	hint_background.bg_color = Color("2431216b")
+	hint_background.set_corner_radius_all(4)
+	scenery_hint.add_theme_stylebox_override("normal", hint_background)
 	scenery_hint.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	scenery_hint.visible=false
 	add_child(scenery_hint)
@@ -412,8 +418,8 @@ func apply_state(value: Dictionary, saving: bool, message: String, must_check: b
 	locked = saving or must_check
 	network_busy = request_busy
 	check_required = must_check
-	money.get_node("Value").text = "● %d원" % int(state.get("money", 0))
-	stamina.get_node("Value").text = "♥ %d/100" % int(state.get("stamina", 0))
+	money.get_node("Value").text = "%d원" % int(state.get("money", 0))
+	stamina.get_node("Value").text = "%d/100" % int(state.get("stamina", 0))
 	var camp := phase() in ["setup", "free", "cooking", "meal_ready", "sleep_required", "teardown", "return_pack"]
 	var day := "일요일" if int(state.get("camp_day", 0)) == 1 else "토요일"
 	info.text = "%d주 · %s" % [int(state.get("week", 1)), day if camp else ("정산" if phase() == "settlement" else "금요일")]
@@ -498,17 +504,15 @@ func render_body() -> void:
 		return
 	match phase():
 		"place":
-			content.add_child(label("원하는 장소를 고르고 이번 방문의 이용료를 내요. 바로 떠날 수 있어요."))
+			var guide := PanelContainer.new()
+			guide.add_theme_stylebox_override("panel", Surfaces.panel(Surfaces.PLACE_PAPER))
+			var instructions := label("원하는 장소를 고르고 이번 방문의 이용료를 내요. 바로 떠날 수 있어요.")
+			instructions.set_meta("compact_ui_font", 18)
+			guide.add_child(instructions)
+			content.add_child(guide)
 			if not state.get("parcel_box", []).is_empty(): show_parcels()
 			for id in ["lake", "pine"]:
-				var picture := TextureRect.new()
-				picture.texture = Assets.LAKE if id == "lake" else Assets.PINE
-				picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-				picture.custom_minimum_size.y = 140
-				content.add_child(picture)
-				var cost := 15 if id == "lake" else 30
-				button(content, ("호숫가 · 8×6 자리" if id == "lake" else "소나무 숲 · 10×7 자리") + "\n%d원 · 선택 후 %d원" % [cost, int(state.money) - cost], "choose_place", id, int(state.money) >= cost)
+				add_place_card(id)
 		"equipment":
 			var starter: Array = state.get("starter_pack", [])
 			if not starter.is_empty() and int(state.get("week", 1)) == 1:
@@ -614,6 +618,47 @@ func render_body() -> void:
 	if restore_grid_focus and board != null:
 		restore_board_focus.call_deferred()
 	fit.call_deferred()
+
+func add_place_card(id: String) -> void:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Surfaces.panel(Surfaces.PLACE_PAPER, Vector4(10, 8, 10, 9)))
+	content.add_child(card)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	card.add_child(column)
+	var picture := TextureRect.new()
+	picture.texture = Assets.LAKE if id == "lake" else Assets.PINE
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.custom_minimum_size.y = 120
+	column.add_child(picture)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	column.add_child(row)
+	var details := VBoxContainer.new()
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	details.add_theme_constant_override("separation", 1)
+	row.add_child(details)
+	var cost := 15 if id == "lake" else 30
+	var remaining := int(state.money) - cost
+	for caption in [("호숫가 · 8×6" if id == "lake" else "소나무 숲 · 10×7"), "이용료: %d원" % cost, "선택 후 %d원" % remaining]:
+		var line := label(caption)
+		line.set_meta("compact_ui_font", 17)
+		details.add_child(line)
+	var choose := button(row, "출발하기", "choose_place", id, remaining >= 0)
+	choose.size_flags_horizontal = Control.SIZE_SHRINK_END
+	choose.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	choose.set_meta("compact_ui_font", 17)
+	for variant in ["normal", "hover", "pressed"]:
+		var wood := StyleBoxFlat.new()
+		wood.bg_color = Color("a46e42") if variant == "hover" else Color("825537")
+		wood.border_color = Color("543925")
+		wood.set_border_width_all(2)
+		wood.set_corner_radius_all(5)
+		wood.content_margin_left = 10
+		wood.content_margin_right = 10
+		choose.add_theme_stylebox_override(variant, wood)
+		choose.add_theme_color_override("font_color" if variant == "normal" else "font_%s_color" % variant, Color("fff2d9"))
 
 func camp_button(caption: String, command: String, enabled := true, primary := false) -> Button:
 	var node := button(camp_menu, caption, command, "", enabled, primary)
@@ -813,7 +858,8 @@ func update_placement_visibility() -> void:
 	camp_menu.visible = compact_dock and not show_forecast and not check_required
 	if is_instance_valid(scenery_toggle):
 		scenery_toggle.text = "감상 종료" if viewing_scenery else "감상"
-	if scenery_hint != null: scenery_hint.visible=viewing_scenery
+	camp_menu_frame.visible = camp_menu.visible
+	if scenery_hint != null: scenery_hint.visible = camp_menu.visible and phase() == "free"
 	placement_commit.visible = placing and preview_dirty
 	placement_cancel.visible = placing and (preview_dirty or installing)
 	placement_bar.visible = placing and tools_hidden and not show_forecast and not external_drag
@@ -1234,9 +1280,11 @@ func fit() -> void:
 	update_placement_action_position()
 	status_bar.position = Vector2(margin, margin)
 	status_bar.size = Vector2(size.x - margin * 2, 42)
-	var menu_width := minf(560, size.x - margin * 2)
+	var menu_width := minf(560, size.x - margin * 2 - 14)
 	camp_menu.size = Vector2(menu_width, 48)
 	camp_menu.position = Vector2((size.x - menu_width) * .5, size.y - camp_menu.size.y - margin)
+	camp_menu_frame.position = camp_menu.position - Vector2(8, 7)
+	camp_menu_frame.size = camp_menu.size + Vector2(16, 15)
 	for item in camp_menu.get_children():
 		item.add_theme_font_size_override("font_size", 16 if size.x < 430 else 19)
 	if scenery_hint != null:
@@ -1244,6 +1292,10 @@ func fit() -> void:
 		scenery_hint.size=Vector2(size.x-margin*2,40)
 	var width := minf(700, size.x - margin * 2)
 	dock.custom_minimum_size.x = width
+	if phase() == "place" and not show_forecast:
+		dock.add_theme_stylebox_override("panel", Surfaces.panel(Surfaces.PLACE_FRAME))
+	else:
+		dock.remove_theme_stylebox_override("panel")
 	var available := maxf(160, size.y - status_bar.position.y - status_bar.size.y - margin * 2 - 16)
 	var desired: float = content.get_combined_minimum_size().y + (packing_footer.get_combined_minimum_size().y+8 if packing_footer.visible else 0) + 40
 	var compact_notice := phase() == "free" and not show_forecast and not check_required

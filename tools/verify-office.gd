@@ -23,6 +23,7 @@ func run() -> void:
 	desk.invoice_fields.amount.pressed.emit()
 	assert(sent.size()==before_mark+1 and sent.back().choice=="revise" and sent.back().extra.field=="amount")
 	assert(desk.stamp_mark.visible and desk.stamp_mark.text == "보완 요청")
+	assert(desk.stamp_mark.scale.x <= 1.0 and desk.stamp_mark.size.x <= 200)
 	var midpoint: Vector2 = desk.stamp_mark.position+desk.stamp_mark.size/2
 	assert(midpoint.is_equal_approx(desk.papers.get_global_rect().get_center()))
 	for touch in [false,true]:

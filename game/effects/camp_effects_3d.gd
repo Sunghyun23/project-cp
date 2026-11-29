@@ -113,7 +113,9 @@ func configure(value: Dictionary, width: float, depth: float) -> void:
 
 func update_sources(items: Dictionary) -> void:
 	has_lantern=items.has("lantern"); has_stove=items.has("stove")
-	if has_lantern: lantern_at=items.lantern+Vector3(0,.55,0)
+	if has_lantern:
+		var height := .55 if "lantern" in scene_state.get("gear_upgrades", []) else .20
+		lantern_at = items.lantern + Vector3(0, height, 0)
 	if has_stove: stove_at=items.stove+Vector3(0,.75,0)
 	has_campfire=items.has("campfire")
 	if has_campfire: campfire_at=items.campfire+Vector3(0,.55,0)

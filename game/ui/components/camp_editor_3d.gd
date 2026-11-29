@@ -169,21 +169,26 @@ func model(id: String, angle: int = 0) -> Node3D:
 	return node
 
 func chair_foreground(texture: Texture2D, angle: int, upgraded: bool) -> Texture2D:
-	var tier := "upgraded" if upgraded else "basic"
-	var key := "%s_%d" % [tier, angle]
+	var key := angle + (360 if upgraded else 0)
 	if not chair_foregrounds.has(key):
 		var source := texture.get_image()
 		var image := Image.create_empty(source.get_width(), source.get_height(), false, Image.FORMAT_RGBA8)
-		var polygon := PackedVector2Array()
-		for point: Array in Assets.directional_meta.items.chair.interaction.foreground_armrest_px_by_tier[tier][str(angle)]:
-			polygon.append(Vector2(point[0], point[1]))
-		var bounds := Rect2(polygon[0], Vector2.ZERO)
-		for point in polygon:
-			bounds = bounds.expand(point)
-		for y in range(int(bounds.position.y), int(bounds.end.y)):
-			for x in range(int(bounds.position.x), int(bounds.end.x)):
-				if Geometry2D.is_point_in_polygon(Vector2(x, y), polygon):
-					image.set_pixel(x, y, source.get_pixel(x, y))
+		if not upgraded:
+			# Only the stool below the seat can occlude a seated camper's legs.
+			var seat_y := int(Assets.directional_meta.items.chair.interaction.seat_anchor_px_by_angle[str(angle)][1])
+			var lower := Rect2i(0, seat_y, source.get_width(), source.get_height() - seat_y)
+			image.blit_rect(source, lower, lower.position)
+		else:
+			var polygon := PackedVector2Array()
+			for point: Array in Assets.directional_meta.items.chair.interaction.foreground_armrest_px_by_tier.upgraded[str(angle)]:
+				polygon.append(Vector2(point[0], point[1]))
+			var bounds := Rect2(polygon[0], Vector2.ZERO)
+			for point in polygon:
+				bounds = bounds.expand(point)
+			for y in range(int(bounds.position.y), int(bounds.end.y)):
+				for x in range(int(bounds.position.x), int(bounds.end.x)):
+					if Geometry2D.is_point_in_polygon(Vector2(x, y), polygon):
+						image.set_pixel(x, y, source.get_pixel(x, y))
 		chair_foregrounds[key] = ImageTexture.create_from_image(image)
 	return chair_foregrounds[key]
 
@@ -440,15 +445,16 @@ func update_camper(frames: SpriteFrames, screen_foot: Vector2, walking: bool, fa
 		for item in items_root.get_children():
 			if item.get_child(1).get_meta("item") != "chair": continue
 			var chair_sprite: Sprite3D=item.get_child(0)
+			var upgraded: bool = "chair" in state.get("gear_upgrades", [])
+			var facing_away := angle in [90, 180]
 			seated_armrest = item.get_node("ForegroundArmrest")
 			seated_armrest.shaded = chair_sprite.shaded
-			seated_armrest.show()
-			var anchors: Dictionary=Assets.directional_meta.items.chair.interaction.seat_anchor_px_by_angle
-			var anchor: Array=anchors[str(angle)]
-			if "chair" in state.get("gear_upgrades",[]):
-				anchor=Assets.directional_meta.items.chair.interaction.upgraded.seat_anchor_px_by_angle[str(angle)]
+			seated_armrest.visible = not upgraded or not facing_away
+			var interaction: Dictionary = Assets.directional_meta.items.chair.interaction
+			var anchors: Dictionary = interaction.upgraded.seat_anchor_px_by_angle if upgraded else interaction.seat_anchor_px_by_angle
+			var anchor: Array = anchors[str(angle)]
 			var anchor_world := chair_sprite.global_position+camera.global_basis.x*(float(anchor[0])-128)*chair_sprite.pixel_size-camera.global_basis.y*(float(anchor[1])-128)*chair_sprite.pixel_size
-			camper_3d.position=anchor_world+camera.global_basis.y*(345.0/512.0-.5)*2.6+camera.global_basis.z*.025
+			camper_3d.position=anchor_world+camera.global_basis.y*(345.0/512.0-.5)*2.6+camera.global_basis.z * (-.12 if upgraded and facing_away else .025)
 			break
 	camper_3d.flip_h=facing_left
 
