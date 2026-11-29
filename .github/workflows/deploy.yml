@@ -58,6 +58,7 @@ jobs:
           xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --path game --script "$PWD/tools/verify-night-background.gd" -- --minimal-fixture
           xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --path game --script "$PWD/tools/verify-camp-actions.gd"
           xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --path game --script "$PWD/tools/verify-pointer-drag.gd"
+          xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --path game --script "$PWD/tools/verify-terrain-alignment.gd"
           xvfb-run -a "$GODOT_BIN" --audio-driver Dummy --path game --script "$PWD/tools/verify-reference-gear.gd"
       - name: Prepare dedicated SSH identity
         env:

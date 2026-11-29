@@ -288,3 +288,9 @@ MVP 추가 에셋: `camping-props.png`(2D 장비 6종), `camper-male-rain.png`·
 게임 출력은 `game/assets/pixel/items/worn_tent/directions.png`와 `items/upgraded_sleeping_bag/directions.png`다. 실제 PNG는 1254×1254, 2열×2행, 셀 627×627이다. [텐트 메타데이터·프롬프트](../../art/source/items/worn_tent/asset.json) · [침낭 메타데이터·프롬프트](../../art/source/items/upgraded_sleeping_bag/asset.json)에 출처·방향별 기준점·점유·받침·설치·검증을 기록했다. `reference-gear.json`의 픽셀 기준점·표시 폭·시점 보정은 런타임에서 사용한다. 현장 점유와 트렁크 크기는 그림 교체로 변경하지 않는다.
 
 `verify-reference-gear.gd`로 기본 텐트/업그레이드 침낭의 실제 선택·네 방향 프레임·기준점·목록 그림·폰/폴드/PC 렌더링을 확인했다. [배치 시안](../../design/mvp/previews/mvp/reference-gear-0.png) · [설치 후](../../design/mvp/previews/mvp/reference-gear-installed.png). 최종 아트 승인·Android 실기기 검증은 별도다.
+
+## 원화 지면 보정과 모닥불 — D207·D208
+
+호숫가/숲의 원화 지면 경계·바위·픽셀 대응점과 실제 게임 좌표를 `art/source/places/{lake,pine}/asset.json`에 기록했다. 확장한 배치 경계는 `campsites.json` revision 3을 서버/게임이 공유한다. 폰·폴드·PC의 같은 원화 픽셀 대응과 화면 이동을 검사한다.
+
+모닥불은 투명 1254×1254 PNG의 2×2 셀, 4프레임으로 제작했다. 생성 원본을 그대로 게임에 보관하고 프레임별 바닥 피벗으로 돌 테두리의 발점을 맞춘다. 그림 외부에 빛을 합성하지 않고 실제 광원·불티·연기·지면 발광을 런타임에 연결한다. 제작 프롬프트와 점유/운반/받침/설치/광원 속성은 [등록 기록](../../art/source/items/campfire/asset.json)과 [프롬프트](../../art/source/items/campfire/prompt.txt)를 따른다. 실제 Android 기기 성능은 미검증이다.

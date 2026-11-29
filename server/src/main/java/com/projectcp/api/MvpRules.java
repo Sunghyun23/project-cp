@@ -17,6 +17,7 @@ final class MvpRules {
         ITEMS.put("table", new Item("낡은 테이블", 30, new int[][]{{0,0},{1,0},{2,0},{1,1}}));
         ITEMS.put("lantern", new Item("낡은 랜턴", 25, rect(1,2)));
         ITEMS.put("rug", new Item("장식 러그", 18, new int[][]{{0,0},{0,1},{1,1},{1,2}}));
+        ITEMS.put("campfire", new Item("모닥불 화로", 30, rect(2,2)));
         ITEMS.put("sleeping_bag", new Item("기본 침낭", 15, rect(1,2)));
         ITEMS.put("meal", new Item("라면 재료", 5, rect(1,1)));
         ITEMS.put("rainwear", new Item("방수 겉옷", 0, rect(1,1)));
@@ -172,7 +173,7 @@ final class MvpRules {
     }
     static double[] bounds(String id,boolean rotated) {
         double[] b=switch(id){case "tent"->new double[]{2.0,1.8,2.0};case "table"->new double[]{2.1,.9,1.4};
-            case "chair"->new double[]{1.0,1.2,1.0};case "stove"->new double[]{1.4,.65,.7};
+            case "chair"->new double[]{1.0,1.2,1.0};case "stove"->new double[]{1.4,.65,.7};case "campfire"->new double[]{1.5,1.5,1.5};
             case "lantern"->new double[]{.5,1.0,.7};case "sleeping_bag"->new double[]{.75,.12,1.75};default->new double[]{1.4,.06,2.1};};
         return rotated?new double[]{b[2],b[1],b[0]}:b;
     }
@@ -204,6 +205,7 @@ final class MvpRules {
         var area=CampsiteCatalog.area((String)s.get("place"));
         double minX=CampsiteCatalog.axis(area,"min",0),minZ=CampsiteCatalog.axis(area,"min",2),width=CampsiteCatalog.axis(area,"max",0),depth=CampsiteCatalog.axis(area,"max",2);
         double x=coordinate(body,"x",minX+b[0]/2,width-b[0]/2),y=coordinate(body,"y",0,3),z=coordinate(body,"z",minZ+b[2]/2,depth-b[2]/2);
+        String terrainReason=TerrainMask.reason(area,x,z,b[0]/2,b[2]/2);need(terrainReason.isEmpty(),terrainReason);
         for(var blocked:CampsiteCatalog.blocked((String)s.get("place"))) {
             boolean intersects=x+b[0]/2>CampsiteCatalog.axis(blocked,"min",0)&&x-b[0]/2<CampsiteCatalog.axis(blocked,"max",0)
                 &&z+b[2]/2>CampsiteCatalog.axis(blocked,"min",2)&&z-b[2]/2<CampsiteCatalog.axis(blocked,"max",2);

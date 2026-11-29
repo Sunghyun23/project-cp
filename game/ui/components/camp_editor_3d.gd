@@ -1,4 +1,11 @@
 extends SubViewportContainer
+const Terrain=preload("res://ui/components/terrain_mask.gd")
+signal view_changed
+var image_focus := Vector2.ZERO
+var art_site_key := ""
+var pan_pointer := -2
+var pan_last := Vector2.ZERO
+var last_drag_at := Vector2.ZERO
 
 signal item_selected(id: String)
 signal position_changed(position_value: Vector3)
@@ -68,7 +75,7 @@ var fire_shapes: Array[MeshInstance3D] = []
 var rain_shapes: Array[MeshInstance3D] = []
 
 static func dimensions(id: String) -> Vector3:
-	return {"tent":Vector3(2.0,1.8,2.0), "table":Vector3(2.1,.9,1.4), "chair":Vector3(1,1.2,1), "stove":Vector3(1.4,.65,.7), "lantern":Vector3(.5,1,.7), "rug":Vector3(1.4,.06,2.1), "sleeping_bag":Vector3(.75,.12,1.75)}.get(id, Vector3.ONE)
+	return {"tent":Vector3(2.0,1.8,2.0), "table":Vector3(2.1,.9,1.4), "chair":Vector3(1,1.2,1), "stove":Vector3(1.4,.65,.7), "lantern":Vector3(.5,1,.7), "rug":Vector3(1.4,.06,2.1), "sleeping_bag":Vector3(.75,.12,1.75), "campfire":Vector3(1.5,1.5,1.5)}.get(id, Vector3.ONE)
 
 static func rotation_of(value: Dictionary) -> int:
 	return int(value.get("rotation_degrees",90 if value.get("rotated",false) else 0))
@@ -212,6 +219,7 @@ func configure(value: Dictionary, id: String = "", point: Vector3 = Vector3(4,0,
 	if readonly and dragging_item:
 		dragging_item = false
 		active_pointer = -2
+	if readonly: pan_pointer=-2
 	state = value
 	selected = id
 	proposed = point
@@ -239,45 +247,59 @@ func configure(value: Dictionary, id: String = "", point: Vector3 = Vector3(4,0,
 	camera.size = maxf(projected_width/width_ratio,projected_height/maxf(.1,height_ratio*size.y/maxf(1,size.x)))
 	camera.h_offset = camera.size*(.5-float(view.center[0]))
 	camera.v_offset = camera.size*size.y/maxf(1,size.x)*(minf(float(view.center[1]),.60)-.5)
+	if view.has("art_projection"):
+		if art_site_key!=str(site.id):
+			art_site_key=str(site.id)
+			image_focus=Vector2(view.art_projection.focus_px[0],view.art_projection.focus_px[1])
+		align_art_camera()
 	var dimensions_key := JSON.stringify(site)
 	if grid_key != dimensions_key:
 		grid_key = dimensions_key
 		for child in grid_root.get_children():
 			grid_root.remove_child(child)
 			child.queue_free()
-		var allowed_material := overlay_material("f1e9cf", .26)
-		var grid_ink := overlay_material("fdf4d8", .44)
-		# 장애물 경계로 나눈 사각형 중 실제 배치 가능한 바닥만 칠한다.
-		var xs: Array = [float(placement.min[0]),float(placement.max[0])]
-		var zs: Array = [float(placement.min[2]),float(placement.max[2])]
-		for blocked in placement.blocked:
-			xs.append(float(blocked.min[0])); xs.append(float(blocked.max[0]))
-			zs.append(float(blocked.min[2])); zs.append(float(blocked.max[2]))
-		xs.sort(); zs.sort()
-		for xi in range(xs.size()-1):
-			for zi in range(zs.size()-1):
-				var center := Vector3((xs[xi]+xs[xi+1])/2,0,(zs[zi]+zs[zi+1])/2)
-				var allowed := true
-				for blocked in placement.blocked:
-					if center.x > blocked.min[0] and center.x < blocked.max[0] and center.z > blocked.min[2] and center.z < blocked.max[2]: allowed=false
-				if allowed and xs[xi+1]>xs[xi] and zs[zi+1]>zs[zi]:
-					var patch := box(grid_root,Vector3(xs[xi+1]-xs[xi],.006,zs[zi+1]-zs[zi]),Vector3(center.x-origin_x,.008,center.z-origin_z),"b5df88")
-					patch.material_override=allowed_material
-					patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					for x in range(ceili(xs[xi]), ceili(xs[xi+1])):
-						var segment := box(grid_root,Vector3(.018,.006,zs[zi+1]-zs[zi]),Vector3(x-origin_x,.023,center.z-origin_z),"fdf4d8")
-						segment.material_override=grid_ink
-						segment.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					for z in range(ceili(zs[zi]), ceili(zs[zi+1])):
-						var segment := box(grid_root,Vector3(xs[xi+1]-xs[xi],.006,.018),Vector3(center.x-origin_x,.023,z-origin_z),"fdf4d8")
-						segment.material_override=grid_ink
-						segment.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var edge_material := overlay_material("edf2c5", .9)
-		dashed_boundary(grid_root,Vector3(float(placement.min[0])-origin_x,.025,float(placement.min[2])-origin_z),Vector2(site_width,site_depth),edge_material)
-		for blocked in placement.blocked:
-			var at := Vector3(blocked.min[0]-origin_x,.028,blocked.min[2]-origin_z)
-			dashed_boundary(grid_root,at,Vector2(blocked.max[0]-blocked.min[0],blocked.max[2]-blocked.min[2]),overlay_material("e99882",.7))
+		if placement.has("ground_polygon"):
+			build_terrain_grid()
+		else:
+			build_legacy_grid()
 	grid_root.visible = not readonly
+	configure_items()
+
+func build_legacy_grid() -> void:
+	var allowed_material := overlay_material("f1e9cf", .26)
+	var grid_ink := overlay_material("fdf4d8", .44)
+	# 장애물 경계로 나눈 사각형 중 실제 배치 가능한 바닥만 칠한다.
+	var xs: Array = [float(placement.min[0]),float(placement.max[0])]
+	var zs: Array = [float(placement.min[2]),float(placement.max[2])]
+	for blocked in placement.blocked:
+		xs.append(float(blocked.min[0])); xs.append(float(blocked.max[0]))
+		zs.append(float(blocked.min[2])); zs.append(float(blocked.max[2]))
+	xs.sort(); zs.sort()
+	for xi in range(xs.size()-1):
+		for zi in range(zs.size()-1):
+			var center := Vector3((xs[xi]+xs[xi+1])/2,0,(zs[zi]+zs[zi+1])/2)
+			var allowed := true
+			for blocked in placement.blocked:
+				if center.x > blocked.min[0] and center.x < blocked.max[0] and center.z > blocked.min[2] and center.z < blocked.max[2]: allowed=false
+			if allowed and xs[xi+1]>xs[xi] and zs[zi+1]>zs[zi]:
+				var patch := box(grid_root,Vector3(xs[xi+1]-xs[xi],.006,zs[zi+1]-zs[zi]),Vector3(center.x-origin_x,.008,center.z-origin_z),"b5df88")
+				patch.material_override=allowed_material
+				patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				for x in range(ceili(xs[xi]), ceili(xs[xi+1])):
+					var segment := box(grid_root,Vector3(.018,.006,zs[zi+1]-zs[zi]),Vector3(x-origin_x,.023,center.z-origin_z),"fdf4d8")
+					segment.material_override=grid_ink
+					segment.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				for z in range(ceili(zs[zi]), ceili(zs[zi+1])):
+					var segment := box(grid_root,Vector3(xs[xi+1]-xs[xi],.006,.018),Vector3(center.x-origin_x,.023,z-origin_z),"fdf4d8")
+					segment.material_override=grid_ink
+					segment.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var edge_material := overlay_material("edf2c5", .9)
+	dashed_boundary(grid_root,Vector3(float(placement.min[0])-origin_x,.025,float(placement.min[2])-origin_z),Vector2(site_width,site_depth),edge_material)
+	for blocked in placement.blocked:
+		var at := Vector3(blocked.min[0]-origin_x,.028,blocked.min[2]-origin_z)
+		dashed_boundary(grid_root,at,Vector2(blocked.max[0]-blocked.min[0],blocked.max[2]-blocked.min[2]),overlay_material("e99882",.7))
+
+func configure_items() -> void:
 	field = state.get("field", {})
 	var key := JSON.stringify([field,selected,proposed_rotation,state.get("cargo",{}).keys(),state.get("gear_upgrades",[]),readonly])
 	if scene_key != key:
@@ -499,6 +521,8 @@ func bag_inside_tent() -> bool:
 func validation_reason(id: String, point: Vector3) -> String:
 	if id.is_empty(): return "장비를 선택해 주세요"
 	var bounds := oriented_dimensions(id,proposed_rotation if id == selected else rotation_of(field.get(id,{})))
+	var terrain_reason := Terrain.reason(placement,Vector2(point.x,point.z),Vector2(bounds.x,bounds.z)/2)
+	if not terrain_reason.is_empty(): return terrain_reason
 	if point.x-bounds.x/2 < placement.min[0]-.01 or point.x+bounds.x/2 > placement.max[0]+.01 or point.z-bounds.z/2 < placement.min[2]-.01 or point.z+bounds.z/2 > placement.max[2]+.01:
 		return "배치 가능 구역 안으로 옮겨 주세요"
 	for blocked in placement.blocked:
@@ -578,6 +602,7 @@ func begin_drag(point: Vector2, pointer: int) -> void:
 
 func move_drag(point: Vector2) -> void:
 	if not dragging_item: return
+	last_drag_at=point
 	if point.distance_to(press_point) < 4 and not moved_item: return
 	moved_item = true
 	var anchor := point - grab_offset
@@ -625,10 +650,21 @@ func end_drag(cancelled: bool = false) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		pan_pointer=-2
 		end_drag(true)
 
 func _gui_input(event: InputEvent) -> void:
 	if camera == null or readonly: return
+	if pan_pointer!=-2:
+		if (event is InputEventScreenDrag and event.index==pan_pointer) or (event is InputEventMouseMotion and pan_pointer==-1):
+			pan_canvas(event.position-pan_last);pan_last=event.position;accept_event();return
+		if (event is InputEventScreenTouch and not event.pressed and event.index==pan_pointer) or (event is InputEventMouseButton and not event.pressed and pan_pointer==-1):
+			pan_pointer=-2;accept_event();return
+		if event is InputEventScreenTouch or event is InputEventScreenDrag or (event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION): accept_event();return
+	var pressed: bool=(event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and event.device!=InputEvent.DEVICE_ID_EMULATION)
+	if pressed and not dragging_item and site.get("view",{}).has("art_projection") and pick_item(event.position).is_empty():
+		pan_pointer=event.index if event is InputEventScreenTouch else -1
+		pan_last=event.position;accept_event();return
 	if event is InputEventScreenTouch:
 		if event.pressed: begin_drag(event.position,event.index)
 		elif active_pointer == event.index: end_drag(event.canceled)
@@ -645,5 +681,96 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 func _process(_delta: float) -> void:
+	if dragging_item and moved_item and site.get("view",{}).has("art_projection"):
+		var direction := Vector2(-1 if last_drag_at.x<28 else 1 if last_drag_at.x>size.x-28 else 0,-1 if last_drag_at.y<28 else 1 if last_drag_at.y>size.y-28 else 0)
+		if direction!=Vector2.ZERO:
+			pan_canvas(-direction*300*_delta)
+			move_drag(last_drag_at)
 	if effects == null: return
 	effects.active = is_visible_in_tree() and (not bool(JavaScriptBridge.eval("document.hidden")) if OS.has_feature("web") else DisplayServer.window_is_focused())
+
+func world_to_image(at: Vector2) -> Vector2:
+	var info: Dictionary=site.view.art_projection
+	var ppu := float(info.pixels_per_unit)
+	return Vector2(info.world_zero_px[0],info.world_zero_px[1])+Vector2((at.x-at.y)*ppu/sqrt(2.0),(at.x+at.y)*ppu/(2*sqrt(2.0)))
+
+func image_to_world(at: Vector2) -> Vector2:
+	var info: Dictionary=site.view.art_projection
+	var delta := at-Vector2(info.world_zero_px[0],info.world_zero_px[1])
+	var dx := delta.x*sqrt(2.0)/float(info.pixels_per_unit)
+	var dy := delta.y*2*sqrt(2.0)/float(info.pixels_per_unit)
+	return Vector2((dx+dy)/2,(dy-dx)/2)
+
+func background_source_rect() -> Rect2:
+	var info: Dictionary=site.view.art_projection
+	var canvas := Vector2(info.canvas_px[0],info.canvas_px[1])
+	var zoom := 1.25 if size.x<600 else 1.0
+	var scale_factor := maxf(size.x/canvas.x,size.y/canvas.y)*zoom
+	var visible := size/maxf(.001,scale_factor)
+	image_focus=image_focus.clamp(visible/2,canvas-visible/2)
+	return Rect2(image_focus-visible/2,visible)
+
+func align_art_camera() -> void:
+	if size.x<=0 or size.y<=0: return
+	var source := background_source_rect()
+	var scale_factor := size.x/source.size.x
+	var ppu := float(site.view.art_projection.pixels_per_unit)*scale_factor
+	camera.size=size.x/ppu
+	var center := (world_to_image(Vector2(origin_x,origin_z))-source.position)*scale_factor
+	camera.h_offset=camera.size*(.5-center.x/size.x)
+	camera.v_offset=camera.size*size.y/size.x*(center.y/size.y-.5)
+
+func pan_canvas(delta: Vector2) -> void:
+	if not site.get("view",{}).has("art_projection"): return
+	var before := image_focus
+	var source := background_source_rect()
+	image_focus-=delta/(size.x/source.size.x)
+	align_art_camera()
+	if not image_focus.is_equal_approx(before): view_changed.emit()
+
+func keep_actor_visible(at: Vector3,delta: float) -> void:
+	if not site.get("view",{}).has("art_projection"): return
+	var foot := screen_point(at-Vector3(origin_x,0,origin_z))
+	var safe := Rect2(Vector2(48,150),Vector2(maxf(1,size.x-96),maxf(1,size.y-240)))
+	var desired := foot.clamp(safe.position,safe.end)
+	if foot.distance_to(desired)>1: pan_canvas((desired-foot).limit_length(360*delta))
+
+func waiting_position() -> Vector3:
+	if site.get("view",{}).has("art_projection"):
+		var at: Array=site.view.art_projection.actor_wait_world
+		return Vector3(float(at[0]),0,float(at[1]))
+	return Vector3(.5,0,site_depth+.55)
+
+func floor_quad(surface: SurfaceTool,at: Vector2,extent: Vector2,height: float) -> void:
+	var corners := [Vector3(at.x-origin_x,height,at.y-origin_z),Vector3(at.x+extent.x-origin_x,height,at.y-origin_z),Vector3(at.x+extent.x-origin_x,height,at.y+extent.y-origin_z),Vector3(at.x-origin_x,height,at.y+extent.y-origin_z)]
+	for index in [0,2,1,0,3,2]: surface.add_vertex(corners[index])
+
+func terrain_outline(points: Array,material: Material) -> void:
+	for i in range(points.size()):
+		var a := Vector2(points[i][0],points[i][1]);var b := Vector2(points[(i+1)%points.size()][0],points[(i+1)%points.size()][1])
+		var center := (a+b)/2
+		var segment := box(grid_root,Vector3(a.distance_to(b),.006,.025),Vector3(center.x-origin_x,.028,center.y-origin_z),"edf2c5")
+		segment.rotation.y=-atan2(b.y-a.y,b.x-a.x);segment.material_override=material
+		segment.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func build_terrain_grid() -> void:
+	var fill := SurfaceTool.new();fill.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lines := SurfaceTool.new();lines.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := 0;var line_count := 0
+	for xi in range(floori(placement.min[0]*4),ceili(placement.max[0]*4)):
+		for zi in range(floori(placement.min[2]*4),ceili(placement.max[2]*4)):
+			var at := Vector2(xi*.25,zi*.25)
+			if not Terrain.reason(placement,at+Vector2.ONE*.125,Vector2.ONE*.1249).is_empty(): continue
+			floor_quad(fill,at,Vector2.ONE*.25,.008);count+=1
+			if posmod(xi,4)==0: floor_quad(lines,at,Vector2(.014,.25),.023);line_count+=1
+			if posmod(zi,4)==0: floor_quad(lines,at,Vector2(.25,.014),.023);line_count+=1
+	if count>0:
+		var mesh := MeshInstance3D.new();mesh.mesh=fill.commit();mesh.material_override=overlay_material("f1e9cf",.14)
+		mesh.material_override.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;grid_root.add_child(mesh)
+	if line_count>0:
+		var mesh := MeshInstance3D.new();mesh.mesh=lines.commit();mesh.material_override=overlay_material("fdf4d8",.44)
+		mesh.material_override.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;grid_root.add_child(mesh)
+	terrain_outline(placement.ground_polygon,overlay_material("edf2c5",.9))
+	for obstacle in placement.get("obstacles",[]): terrain_outline(obstacle.polygon,overlay_material("e99882",.8))

@@ -3,6 +3,9 @@ extends RefCounted
 signal installation_ready
 const Assets = preload("res://ui/components/mvp_assets.gd")
 const Editor = preload("res://ui/components/camp_editor_3d.gd")
+const Terrain = preload("res://ui/components/terrain_mask.gd")
+var min_x := 0.0
+var min_z := 0.0
 var position := Vector3(4,0,4)
 var mode := "idle"
 var facing_left := false
@@ -26,18 +29,21 @@ func configure(value: Dictionary, editor) -> void:
 	view_right=editor.camera.global_basis.x
 	width = editor.site_width
 	depth = editor.site_depth
-	var key := JSON.stringify([width,depth,editor.placement.get("blocked",[]),state.get("field",{})])
+	min_x=float(editor.placement.min[0]);min_z=float(editor.placement.min[2])
+	var key := JSON.stringify([editor.placement,state.get("field",{})])
 	if key == navigation_key: return
 	navigation_key = key
 	grid = AStarGrid2D.new()
 	grid.region = Rect2i(0,0,int(width/STEP)+1,int(depth/STEP)+1)
 	grid.cell_size = Vector2.ONE*STEP
+	grid.offset=Vector2(min_x,min_z)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	for x in range(grid.region.size.x):
 		for z in range(grid.region.size.y):
-			var at := Vector2(x*STEP,z*STEP)
+			var at := Vector2(min_x+x*STEP,min_z+z*STEP)
 			var solid := x == 0 or z == 0 or x == grid.region.size.x-1 or z == grid.region.size.y-1
+			if not Terrain.reason(editor.placement,at,Vector2.ONE*.12).is_empty(): solid=true
 			for area in editor.placement.get("blocked",[]):
 				if at.x >= area.min[0]-.12 and at.x <= area.max[0]+.12 and at.y >= area.min[2]-.12 and at.y <= area.max[2]+.12: solid=true
 			for id in state.get("field",{}):
@@ -52,7 +58,7 @@ func configure(value: Dictionary, editor) -> void:
 		position = nearest(position)
 
 func cell(point: Vector3) -> Vector2i:
-	return Vector2i(clampi(roundi(point.x/STEP),0,grid.region.size.x-1),clampi(roundi(point.z/STEP),0,grid.region.size.y-1))
+	return Vector2i(clampi(roundi((point.x-min_x)/STEP),0,grid.region.size.x-1),clampi(roundi((point.z-min_z)/STEP),0,grid.region.size.y-1))
 
 func nearest(point: Vector3) -> Vector3:
 	var best := Vector3(width/2,0,depth/2)
@@ -60,7 +66,7 @@ func nearest(point: Vector3) -> Vector3:
 	for x in range(1,grid.region.size.x-1):
 		for z in range(1,grid.region.size.y-1):
 			if grid.is_point_solid(Vector2i(x,z)): continue
-			var candidate := Vector3(x*STEP,0,z*STEP)
+			var candidate := Vector3(min_x+x*STEP,0,min_z+z*STEP)
 			var d := candidate.distance_squared_to(point)
 			if d<distance: best=candidate;distance=d
 	return best
@@ -101,7 +107,7 @@ func approach(id: String, point: Vector3, angle: int, intent: String) -> bool:
 	if point.y > .1: extent=Vector2(1.6,1.25)
 	for offset in [Vector3(extent.x,0,0),Vector3(-extent.x,0,0),Vector3(0,0,extent.y),Vector3(0,0,-extent.y)]:
 		var candidate: Vector3=approach_center+offset;candidate.y=0
-		if candidate.x<.25 or candidate.x>width-.25 or candidate.z<.25 or candidate.z>depth-.25: continue
+		if candidate.x<min_x+.25 or candidate.x>min_x+width-.25 or candidate.z<min_z+.25 or candidate.z>min_z+depth-.25: continue
 		if grid.is_point_solid(cell(candidate)): continue
 		var next := route(candidate)
 		if next.is_empty(): continue
@@ -122,6 +128,20 @@ func seat(point: Vector3, angle: int) -> bool:
 
 func install(id: String, point: Vector3, angle: int) -> bool:
 	return approach(id,point,angle,"install")
+
+func return_home(home: Vector3) -> void:
+	seat_id="";direct_walking=false
+	path=route(home)
+	if path.is_empty() and position.distance_to(home)>STEP:
+		# 장비로 대기점까지 막혔어도 순간이동하지 않고 닿을 수 있는 가장 가까운 자리로 간다.
+		for ring in range(1,9):
+			for direction in range(8):
+				var angle := direction*TAU/8
+				var alternative := home+Vector3(cos(angle),0,sin(angle))*ring*STEP
+				path=route(alternative)
+				if not path.is_empty(): break
+			if not path.is_empty(): break
+	mode="return_home" if not path.is_empty() else "idle"
 
 func cancel() -> void:
 	path.clear()

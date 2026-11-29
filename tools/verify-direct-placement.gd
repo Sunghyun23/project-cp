@@ -90,7 +90,7 @@ func drag(id: String, target: Vector3, touch: bool) -> void:
 			if child.item_id==id: card=child
 		assert(card!=null)
 		start=card.get_global_rect().get_center();offset=Vector2(0,28)
-	var end: Vector2 = world.screen_point(Vector3(target.x-4,target.y,target.z-3))+offset
+	var end: Vector2 = world.screen_point(Vector3(target.x-world.origin_x,target.y,target.z-world.origin_z))+offset
 	if touch:
 		var press := InputEventScreenTouch.new(); press.index=0; press.position=start; press.pressed=true; Input.parse_input_event(press); await process_frame
 		for at in [start+Vector2(0,-14),end]:

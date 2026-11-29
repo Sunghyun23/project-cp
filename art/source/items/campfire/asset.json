@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "id": "campfire",
+  "source": "game/assets/pixel/items/campfire/flames.png",
+  "cell_size_px": [
+    627,
+    627
+  ],
+  "frame_count": 4,
+  "fps": 8,
+  "loop": true,
+  "pivot_px_by_frame": [
+    [
+      313.5,
+      627
+    ],
+    [
+      302.0,
+      627
+    ],
+    [
+      313.5,
+      627
+    ],
+    [
+      301.0,
+      627
+    ]
+  ],
+  "rotation_degrees": [
+    0,
+    90,
+    180,
+    270
+  ],
+  "directions": "원형 화로는 회전 대칭이며 네 방향이 같은 불꽃 애니메이션을 공유한다.",
+  "sprite_world_width": 3.0,
+  "footprint_z_up": [
+    1.5,
+    1.5,
+    1.5
+  ],
+  "stackable": false,
+  "can_place_on_table": false,
+  "kind": "item",
+  "coordinate_system": "game_z_up",
+  "image_alpha": "RGBA, transparent background",
+  "runtime": "game/ui/components/mvp_assets.gd; game/effects/camp_effects_3d.gd",
+  "packing_cells": [
+    [
+      0,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "installation": {
+    "approach": "camp_actor.gd approach extent + .45",
+    "animation": "walk -> install -> saved -> return_home",
+    "visible_after": "successful server save"
+  },
+  "light": {
+    "height": 0.55,
+    "range": 6.5,
+    "color": "#ffb04d",
+    "type": "two local OmniLight3D, dynamic shadows, local radiance quads",
+    "particles": "32 embers + 8 smoke wisps",
+    "global_bloom": false,
+    "primary_energy_night": 1.8,
+    "primary_energy_day": 0.6,
+    "secondary_energy_night": 0.45,
+    "secondary_energy_day": 0.16,
+    "primary_shadow": true,
+    "secondary_shadow": false,
+    "shader": "game/effects/fire_glow.gdshader"
+  },
+  "tool": "built-in image_gen",
+  "prompt": "Production transparent 2x2 pixel sprite sheet; same circular grey stone campfire pit with crossed brown logs; four flickering amber/yellow flame frames; fixed ground pivots; no ground, furniture, text, outside shadow or painted diffuse glow. Isometric 3/4 view, crisp chunky pixels.",
+  "validation": "원화·투명도 확인, Godot 불꽃 프레임/광원/국소 발광/불티/철거 정리 검사 완료, 실제 Android 미검증",
+  "balance": "AI prototype price 30, not final economy",
+  "prompt_file": "prompt.txt"
+}

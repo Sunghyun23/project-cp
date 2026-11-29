@@ -27,5 +27,9 @@
   "meal": {
     "stackable": false,
     "can_place_on_table": false
+  },
+  "campfire": {
+    "stackable": false,
+    "can_place_on_table": false
   }
 }

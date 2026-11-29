@@ -1,6 +1,8 @@
 extends RefCounted
 
 const FIELD_FURNITURE = preload("res://assets/pixel/field-furniture.png")
+const CAMPFIRE = preload("res://assets/pixel/items/campfire/flames.png")
+static var campfire_meta: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://assets/pixel/items/campfire/asset.json"))
 const STARTER_FURNITURE = preload("res://assets/pixel/starter-furniture.png")
 const WORN_TENT = preload("res://assets/pixel/items/worn_tent/directions.png")
 const UPGRADED_SLEEPING_BAG = preload("res://assets/pixel/items/upgraded_sleeping_bag/directions.png")
@@ -16,7 +18,14 @@ const INDICES = {"tent":0, "chair":1, "table":2, "lantern":3, "stove":4, "rug":5
 const CARGO_COLORS = {"tent":"b96349", "chair":"556ca2", "table":"917047", "lantern":"96753a", "stove":"4e7d75", "rug":"8e5d83", "meal":"667e46", "rainwear":"4f6f97", "sleeping_bag":"536584"}
 
 static func cargo_color(id: String) -> Color:
+	if id=="campfire": return Color("c96b37")
 	return Color(CARGO_COLORS.get(id, "72856b"))
+
+static func campfire_texture(frame: int = 0) -> Texture2D:
+	var cell := Vector2(campfire_meta.cell_size_px[0],campfire_meta.cell_size_px[1])
+	var texture := AtlasTexture.new();texture.atlas=CAMPFIRE
+	texture.region=Rect2(Vector2(posmod(frame,4)%2,posmod(frame,4)/2)*cell,cell)
+	return texture
 
 static func starter_texture(row: int, frame: int) -> Texture2D:
 	var atlas := AtlasTexture.new()
@@ -39,6 +48,7 @@ static func reference_texture(key: String, angle: int = 0) -> Texture2D:
 	return texture
 
 static func item_texture(id: String, upgraded: bool = false) -> Texture2D:
+	if id=="campfire": return campfire_texture()
 	var reference := reference_gear_key(id,upgraded)
 	if not reference.is_empty(): return reference_texture(reference)
 	if id == "sleeping_bag": return starter_texture(4, 1 if upgraded else 0)
@@ -91,6 +101,9 @@ static func field_texture(id: String, angle: int = 0, upgraded: bool = false) ->
 	return atlas
 
 static func field_pivot(id: String, angle: int, upgraded: bool = false) -> Vector2:
+	if id=="campfire":
+		var pivot: Array=campfire_meta.pivot_px_by_frame[0]
+		return Vector2(pivot[0],pivot[1])/Vector2(campfire_meta.cell_size_px[0],campfire_meta.cell_size_px[1])
 	var reference := reference_gear_key(id,upgraded)
 	if not reference.is_empty():
 		var meta: Dictionary=reference_gear[reference]
@@ -102,6 +115,7 @@ static func field_pivot(id: String, angle: int, upgraded: bool = false) -> Vecto
 	return Vector2(float(point[0])/directional_meta.cell_size_px[0],float(point[1])/directional_meta.cell_size_px[1])
 
 static func field_sprite_width(id: String, upgraded: bool = false) -> float:
+	if id=="campfire": return float(campfire_meta.sprite_world_width)
 	var reference := reference_gear_key(id,upgraded)
 	if not reference.is_empty(): return float(reference_gear[reference].sprite_world_width)
 	if uses_starter_atlas(id, upgraded):

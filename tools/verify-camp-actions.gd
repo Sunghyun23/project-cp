@@ -84,7 +84,7 @@ func run() -> void:
 	ui.placement_commit.pressed.emit()
 	assert(ui.installing and not ui.drop_pending and game.requests.is_empty())
 	assert(game.actor.mode == "approach_install")
-	assert(game.actor.position.is_equal_approx(Vector3(.5,0,world.site_depth+.55)),"Installation must start at the visibly waiting character")
+	assert(game.actor.position.is_equal_approx(world.waiting_position()),"Installation must start at the visibly waiting character")
 	assert(not world.selected_node.visible,"Equipment must wait for the actor to put it down")
 	var paused_at: Vector3=game.actor.position
 	game.test_active=false;game._process(1.0)
@@ -106,6 +106,14 @@ func run() -> void:
 	assert(game.requests.size() == 1,"Animation must never duplicate a mutation")
 	assert(game.state.field.is_empty(),"Only the server response commits the field")
 	accept_install()
+	await frames()
+	var returning_from: Vector3=game.actor.position
+	assert(game.actor.mode=="return_home" or game.actor.position.distance_to(world.waiting_position())<.02)
+	for i in range(1800):
+		game.actor.advance(1.0/60)
+		if game.actor.mode=="idle": break
+	assert(game.actor.position.distance_to(world.waiting_position())<.02,"Installer must walk home after the save")
+	assert(not returning_from.is_equal_approx(game.actor.position),"Return must animate a real path")
 	assert(not ui.installing and not ui.preview_dirty and not ui.drop_pending)
 	assert(world.selected_node.visible and world.selected_node.get_child(0).modulate.a==1.0)
 	# Cancellation after confirmation, before saving, retains the previously installed position.
@@ -115,7 +123,10 @@ func run() -> void:
 	assert(not world.selected_node.visible and is_instance_valid(world.saved_model))
 	assert(world.saved_model.position.is_equal_approx(Vector3(3-world.origin_x,0,2-world.origin_z)))
 	ui.cancel_field()
-	assert(game.actor.mode == "idle" and game.requests.size() == 1)
+	assert(game.actor.mode in ["return_home","idle"] and game.requests.size() == 1)
+	for i in range(1800):
+		game.actor.advance(1.0/60)
+		if game.actor.mode=="idle": break
 	assert(ui.field_position.is_equal_approx(Vector3(3,0,2)))
 	# Rotation is also a preview; cancel restores the saved orientation.
 	ui.rotate_field()
@@ -130,7 +141,7 @@ func run() -> void:
 		if game.actor.mode == "saving": break
 	ui.apply_state(game.state,false,"연결 실패: 다시 확인",true,false)
 	assert(ui.check_required and not ui.installing and not ui.preview_dirty)
-	assert(game.actor.mode == "idle")
+	assert(game.actor.mode in ["return_home","idle"])
 	ui.apply_state(game.state,false,"",false,false)
 	game.state.phase="free"
 	game._render()

@@ -2,6 +2,17 @@ extends Node3D
 ## 픽셀 장비와 같은 World3D 안에서 렌더링하는 조명/발광 메시/입자.
 const Radiance = preload("res://effects/radiance.gdshader")
 const Catcher = preload("res://effects/shadow_catcher.gdshader")
+const Assets = preload("res://ui/components/mvp_assets.gd")
+const FireRadiance=preload("res://effects/fire_glow.gdshader")
+var campfire: OmniLight3D
+var fire_rim: OmniLight3D
+var has_campfire := false
+var campfire_at := Vector3.ZERO
+var fire_halos: Array[MeshInstance3D]=[]
+var fire_pools: Array[MeshInstance3D]=[]
+var embers: Array[MeshInstance3D]=[]
+var smoke: Array[MeshInstance3D]=[]
+var fire_frame := -1
 var enabled := true
 var shadows := true
 var night := false
@@ -35,6 +46,18 @@ func initialize(view: Camera3D, env: Environment, sun: DirectionalLight3D, items
 	camera=view; environment=env; sunlight=sun; sprites_root=items; avatar=camper
 	lantern=light(Color("ffcc73"),5.5)
 	stove=light(Color("ff9d48"),4.8)
+	campfire=light(Color("ffb04d"),6.5)
+	fire_rim=light(Color("ff571f"),3.4)
+	for i in range(3):
+		var halo:=fire_glow(Color(1,.35+.12*i,.06,.24-.055*i));halo.material_override.set_shader_parameter("energy",1.4)
+		fire_halos.append(halo)
+	for i in range(2):
+		var pool:=fire_glow(Color(1,.35,.06,.38-i*.13),true);pool.material_override.set_shader_parameter("energy",1.1-i*.3)
+		fire_pools.append(pool)
+	for i in range(32):
+		var ember:=fire_glow(Color(1,.35,.05,.9));ember.material_override.set_shader_parameter("energy",2.8);embers.append(ember)
+	for i in range(8):
+		var puff:=fire_glow(Color(.25,.28,.32,.09));puff.material_override.set_shader_parameter("energy",0.0);smoke.append(puff)
 	ground=MeshInstance3D.new()
 	ground.mesh=PlaneMesh.new()
 	var shadow_material:=ShaderMaterial.new(); shadow_material.shader=Catcher
@@ -66,6 +89,12 @@ func light(color: Color, reach: float) -> OmniLight3D:
 	add_child(node)
 	return node
 
+func fire_glow(color: Color,floor_quad: bool=false) -> MeshInstance3D:
+	var node:=glow(color,floor_quad)
+	node.material_override.shader=FireRadiance
+	node.material_override.set_shader_parameter("tint",color)
+	return node
+
 func glow(color: Color, floor_quad: bool = false) -> MeshInstance3D:
 	var node:=MeshInstance3D.new()
 	var shape:=QuadMesh.new(); shape.size=Vector2.ONE
@@ -87,6 +116,8 @@ func update_sources(items: Dictionary) -> void:
 	has_lantern=items.has("lantern"); has_stove=items.has("stove")
 	if has_lantern: lantern_at=items.lantern+Vector3(0,.55,0)
 	if has_stove: stove_at=items.stove+Vector3(0,.75,0)
+	has_campfire=items.has("campfire")
+	if has_campfire: campfire_at=items.campfire+Vector3(0,.55,0)
 
 func billboard(node: MeshInstance3D, at: Vector3, extent: Vector2, angle: float = 0.0) -> void:
 	node.position=at
@@ -114,10 +145,12 @@ func _process(delta: float) -> void:
 	avatar.shaded=show
 	avatar.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if show and shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for item in sprites_root.get_children():
-		item.get_child(0).shaded=show
-		item.get_child(0).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if show and shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var is_fire: bool=item.get_child(1).get_meta("item")=="campfire"
+		item.get_child(0).shaded=show and not is_fire
+		item.get_child(0).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if show and shadows and not is_fire else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground.visible=show and shadows
 	if not show: return
+	update_campfire()
 	var flicker:=.88+.07*sin(clock*8.3)+.05*sin(clock*17.1)
 	lantern.visible=has_lantern; stove.visible=has_stove
 	lantern.position=lantern_at+Vector3(sin(clock*2)*.025,0,0)
@@ -151,3 +184,43 @@ func _process(delta: float) -> void:
 		drops[i].visible=rainy
 		var at:=Vector3(sin(i*17.1)*5,4-fmod(clock*4+i*.29,4.0),cos(i*9.3)*4)
 		billboard(drops[i],at,Vector2(.013,.22),-.12)
+
+func update_campfire() -> void:
+	campfire.visible=has_campfire;fire_rim.visible=has_campfire
+	for collection in [fire_halos,fire_pools,embers,smoke]:
+		for node in collection: node.visible=has_campfire
+	if not has_campfire: return
+	var flicker := .91+.13*sin(clock*9.7)+.08*sin(clock*17.3)+.035*sin(clock*37.0)
+	campfire.position=campfire_at+Vector3(sin(clock*3.1)*.05,sin(clock*7.7)*.035,cos(clock*2.9)*.04)
+	campfire.light_energy=(1.8 if night else .6)*flicker
+	campfire.shadow_enabled=shadows
+	fire_rim.position=campfire_at+Vector3(cos(clock*2.8)*.18,-.25,sin(clock*3.4)*.15)
+	fire_rim.light_energy=(.45 if night else .16)*(1.0+.17*sin(clock*11.3))
+	fire_rim.shadow_enabled=false
+	for i in range(fire_halos.size()):
+		billboard(fire_halos[i],campfire_at+Vector3(0,.12,0),Vector2(1.2+i*.8,1.7+i*.7)*(1+.045*sin(clock*5+i)))
+	for i in range(fire_pools.size()):
+		fire_pools[i].position=Vector3(campfire_at.x,.038+i*.002,campfire_at.z)
+		fire_pools[i].scale=Vector3.ONE*(3.2+i*2.0)*(.97+.035*sin(clock*4.1+i))
+	for i in range(embers.size()):
+		var life:=fmod(clock*(.32+(i%5)*.035)+i*.193,1.0)
+		var at:=campfire_at+Vector3(sin(i*13.7+life*4)*(.12+life*.8),life*2.9,cos(i*7.3+life*3)*(.1+life*.5))
+		billboard(embers[i],at,Vector2(.055,.10)*(1-life*.7),sin(clock*3+i)*.5)
+		embers[i].material_override.set_shader_parameter("tint",Color(1,.24+.55*(1-life),.05,(1-life)*.95))
+	for i in range(smoke.size()):
+		var life:=fmod(clock*.15+i*.137,1.0)
+		billboard(smoke[i],campfire_at+Vector3(sin(life*4+i)*life*.6,.6+life*3.1,0),Vector2.ONE*(.35+life*.9))
+		smoke[i].material_override.set_shader_parameter("tint",Color(.18,.22,.25,sin(life*PI)*.10))
+	var frame:=int(clock*8)%4
+	if frame!=fire_frame:
+		fire_frame=frame
+		for item in sprites_root.get_children():
+			if item.get_child(1).get_meta("item")!="campfire": continue
+			var sprite: Sprite3D=item.get_child(0)
+			sprite.texture=Assets.campfire_texture(frame)
+			var cell: Array=Assets.campfire_meta.cell_size_px
+			var pivot: Array=Assets.campfire_meta.pivot_px_by_frame[frame]
+			var width:=float(Assets.campfire_meta.sprite_world_width)
+			sprite.position=camera.global_basis.x*width*(.5-float(pivot[0])/float(cell[0]))+camera.global_basis.y*width*(float(pivot[1])/float(cell[1])-.5)
+			sprite.shaded=false
+			sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

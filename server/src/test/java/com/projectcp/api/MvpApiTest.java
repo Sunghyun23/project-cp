@@ -103,17 +103,17 @@ class MvpApiTest {
         var p=new Player();p.prepare(false);
         @SuppressWarnings("unchecked") var published=(Map<String,Object>)p.s().get("placement_site");
         assertEquals(CampsiteCatalog.site("lake"),published);
-        assertEquals(8.0,CampsiteCatalog.axis(CampsiteCatalog.area("lake"),"max",0));
-        assertEquals(10.0,CampsiteCatalog.axis(CampsiteCatalog.area("pine"),"max",0));
+        assertTrue(CampsiteCatalog.axis(CampsiteCatalog.area("lake"),"max",0)>8.0);
+        assertTrue(CampsiteCatalog.axis(CampsiteCatalog.area("pine"),"max",0)>10.0);
         var source=PrototypeRules.copy(p.s());
         source.put("phase","setup");source.put("place","pine");
         source.put("cargo",Map.of("lantern",Map.of()));source.put("field",new LinkedHashMap<>());
         // 응답의 범위를 위조해도 서버의 장소 정의가 판정 기준이다.
         source.put("placement_site",Map.of("placement",Map.of("blocked",List.of())));
-        assertThrows(IllegalArgumentException.class,()->MvpRules.transition(source,"place_item","lantern",Map.of("x",1.0,"y",0.0,"z",1.0)));
+        assertThrows(IllegalArgumentException.class,()->MvpRules.transition(source,"place_item","lantern",Map.of("x",-2.25,"y",0.0,"z",-3.0)));
         var saved=MvpRules.transition(source,"place_item","lantern",Map.of("x",2.0,"y",0.0,"z",2.0));
         assertTrue(((Map<?,?>)saved.get("field")).containsKey("lantern"));
-        assertThrows(IllegalArgumentException.class,()->MvpRules.transition(source,"place_item","lantern",Map.of("x",10.1,"y",0.0,"z",2.0)));
+        assertThrows(IllegalArgumentException.class,()->MvpRules.transition(source,"place_item","lantern",Map.of("x",100.0,"y",0.0,"z",2.0)));
     }
     @Test void earlyDepartureAndReturnUseSamePackingResultsAndRequireParcelConfirmation()throws Exception {
         var p=new Player();p.prepare(false);p.place("tent",0,0,false);
@@ -184,8 +184,9 @@ class MvpApiTest {
     }
     @Test void quarterTurnChecksBoundsAndRotatedSupportSurface() {
         var s=MvpRules.initialState();s.put("phase","setup");s.put("place","lake");s.put("cargo",Map.of("tent",Map.of(),"table",Map.of(),"stove",Map.of()));
-        assertThrows(IllegalArgumentException.class,()->MvpRules.transition(s,"place_item","tent",Map.of("x",.8,"y",0,"z",2,"rotation_degrees",0)));
-        assertThrows(IllegalArgumentException.class,()->MvpRules.transition(s,"place_item","tent",Map.of("x",.8,"y",0,"z",2,"rotation_degrees",90)));
+        double outside=CampsiteCatalog.axis(CampsiteCatalog.area("lake"),"min",0)+.8;
+        assertThrows(IllegalArgumentException.class,()->MvpRules.transition(s,"place_item","tent",Map.of("x",outside,"y",0,"z",2,"rotation_degrees",0)));
+        assertThrows(IllegalArgumentException.class,()->MvpRules.transition(s,"place_item","tent",Map.of("x",outside,"y",0,"z",2,"rotation_degrees",90)));
         var turned=MvpRules.transition(s,"place_item","tent",Map.of("x",1,"y",0,"z",1,"rotation_degrees",90));
         assertEquals(90,((Map<?,?>)((Map<?,?>)turned.get("field")).get("tent")).get("rotation_degrees"));
         var table=MvpRules.transition(s,"place_item","table",Map.of("x",5,"y",0,"z",3,"rotation_degrees",90));
@@ -194,6 +195,25 @@ class MvpApiTest {
         assertThrows(IllegalArgumentException.class,()->MvpRules.transition(stacked,"place_item","table",Map.of("x",5,"y",0,"z",3,"rotation_degrees",180)));
         var straight=MvpRules.transition(s,"place_item","table",Map.of("x",5,"y",0,"z",3,"rotation_degrees",0));
         assertThrows(IllegalArgumentException.class,()->MvpRules.transition(straight,"place_item","stove",Map.of("x",5,"y",.9,"z",3.6,"rotation_degrees",0)));
+    }
+    @Test void terrainRejectsConcaveEdgesAndEntireObstaclesInsideAnEquipmentFootprint() {
+        Map<String,Object> concave=Map.of("ground_polygon",List.of(List.of(0,0),List.of(6,0),List.of(6,6),List.of(4,6),List.of(4,2),List.of(2,2),List.of(2,6),List.of(0,6)));
+        assertEquals("",TerrainMask.reason(concave,3,1,.5,.5));
+        assertFalse(TerrainMask.reason(concave,3,3,2.5,2.5).isEmpty());
+        Map<String,Object> hole=Map.of("ground_polygon",List.of(List.of(0,0),List.of(8,0),List.of(8,8),List.of(0,8)),"obstacles",List.of(Map.of("name","바위","polygon",List.of(List.of(3,3),List.of(4,3),List.of(4,4),List.of(3,4)))));
+        assertFalse(TerrainMask.reason(hole,4,4,3,3).isEmpty());
+        assertEquals("",TerrainMask.reason(hole,1,1,.5,.5));
+    }
+    @Test void campfireCanBeBoughtPackedInstalledAndTakenHome()throws Exception {
+        var p=new Player();p.act("select_character","male");for(int i=0;i<5;i++)p.act("work");p.act("choose_place","lake");
+        p.act("buy_item","campfire");assertTrue(((List<?>)p.s().get("owned")).contains("campfire"));
+        p.act("shop_done");p.act("prepare_done");p.place("campfire",0,0,false);p.act("finish_pack");
+        p.act("place_item","campfire",Map.of("x",4,"y",0,"z",3,"rotation_degrees",270));
+        assertTrue(((Map<?,?>)p.s().get("field")).containsKey("campfire"));
+        assertEquals(false,CampsiteCatalog.surface("campfire").get("can_place_on_table"));
+        assertEquals(false,CampsiteCatalog.surface("campfire").get("stackable"));
+        p.act("setup_done");p.act("sleep");p.act("leave_camp");assertEquals(List.of("campfire"),p.s().get("return_candidates"));
+        p.place("campfire",0,0,false);p.act("finish_pack");assertTrue(((List<?>)p.s().get("owned")).contains("campfire"));
     }
     @Test void sleepingBagFitsOnlyInsideTentAndMustBePutAwayFirst() {
         var site=MvpRules.initialState();

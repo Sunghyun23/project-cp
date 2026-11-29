@@ -6,6 +6,7 @@ signal effects_toggled(enabled: bool)
 signal night_preview_toggled(enabled: bool)
 signal installation_requested(id: String, point: Vector3, angle: int)
 signal installation_cancelled
+signal installation_completed
 signal account_requested
 const Assets = preload("res://ui/components/mvp_assets.gd")
 const Catalog = preload("res://ui/components/character_catalog.gd")
@@ -403,7 +404,8 @@ func apply_state(value: Dictionary, saving: bool, message: String, must_check: b
 		drop_pending = false
 		installing = false
 		preview_dirty = false
-		installation_cancelled.emit()
+		if drop_matches: installation_completed.emit()
+		else: installation_cancelled.emit()
 		placement_error = message if not message.begins_with("서버 저장 완료") else ""
 		field_initialized_for = ""
 		if phase() == "setup": render_body()
@@ -763,6 +765,10 @@ func choose_gear(id: String) -> void:
 	field_initialized_for=id
 	field_rotation=0
 	field_position=Vector3(field_editor.site_width/2,0,field_editor.site_depth/2)
+	if field_editor.site.get("view",{}).has("art_projection"):
+		var focus: Array=field_editor.site.view.art_projection.focus_px
+		var center: Vector2=field_editor.image_to_world(Vector2(focus[0],focus[1]))
+		field_position=Vector3(center.x,0,center.y)
 	if id == "sleeping_bag" and state.get("field",{}).has("tent"):
 		var tent: Dictionary=state.field.tent
 		field_position=Vector3(float(tent.x),0,float(tent.z))
@@ -770,8 +776,8 @@ func choose_gear(id: String) -> void:
 	if not field_editor.validation_reason(id,field_position).is_empty():
 		var distance := INF
 		var center: Vector3=field_position
-		for x in range(1,int(field_editor.site_width*2)):
-			for z in range(1,int(field_editor.site_depth*2)):
+		for x in range(ceili(field_editor.placement.min[0]*2)+1,floori(field_editor.placement.max[0]*2)):
+			for z in range(ceili(field_editor.placement.min[2]*2)+1,floori(field_editor.placement.max[2]*2)):
 				var point := Vector3(x*.5,0,z*.5)
 				if point.distance_squared_to(center)<distance and field_editor.validation_reason(id,point).is_empty():
 					field_position=point;distance=point.distance_squared_to(center)
@@ -876,7 +882,7 @@ func update_placement_caption() -> void:
 	var reason: String = placement_error if not placement_error.is_empty() else field_editor.placement_reason
 	var hint := "저장 중…" if drop_pending else "캐릭터가 이동해 설치 중이에요" if installing else "확정하면 캐릭터가 와서 설치해요 · 취소 가능" if preview_dirty else "끌어서 위치를 정해 주세요" if reason.is_empty() else reason
 	var position_type := "테이블 위 가능" if field_editor.support_info(selected_item).get("can_place_on_table", false) else "바닥 전용"
-	placement_message.text = "아래 가져온 짐에서 장비를 골라 끌어 놓으세요" if selected_item.is_empty() else "%s · %s\n%s" % [item_name(selected_item),position_type,hint]
+	placement_message.text = "빈 바닥을 끌어 화면 이동 · 가져온 짐을 끌어 배치" if selected_item.is_empty() else "%s · %s\n%s" % [item_name(selected_item),position_type,hint]
 
 	fit.call_deferred()
 

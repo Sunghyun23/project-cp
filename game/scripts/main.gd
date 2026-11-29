@@ -27,6 +27,7 @@ var busy := false
 var request_kind := ""
 var camp_world
 var mvp_screen: Control
+var actor_home_key := ""
 var heartbeat_request := false
 var office_elapsed := 0.0
 var queued_action: Dictionary = {}
@@ -103,6 +104,7 @@ func _ready() -> void:
 	camp_world.z_index = 2
 	camp_world.visible = false
 	add_child(camp_world)
+	camp_world.view_changed.connect(queue_redraw)
 	hud=HUD.new()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(hud)
@@ -145,6 +147,8 @@ func _scene_rect() -> Rect2:
 	return Rect2(Vector2.ZERO,size)
 
 func _source_rect() -> Rect2:
+	if camp_world!=null and camp_world.visible and camp_world.site.get("view",{}).has("art_projection"):
+		return camp_world.background_source_rect()
 	var area := _scene_rect()
 	var dimensions := Vector2(DAY.get_size())
 	var scale_factor := maxf(area.size.x / dimensions.x, area.size.y / dimensions.y)
@@ -183,6 +187,7 @@ func _process(delta: float) -> void:
 				var use_key := Input.is_action_just_pressed("ui_accept")
 				if use_key and (focused == self or focused == null) and mvp_screen != null and mvp_screen.viewing_scenery: _seat_nearest()
 			actor.advance(delta)
+			if actor.mode in ["approach_install","return_home"]: camp_world.keep_actor_visible(actor.position,delta)
 		queue_redraw()
 		return
 	var previous := camper_position
@@ -261,6 +266,9 @@ func _draw() -> void:
 	scenery.modulate = Color.WHITE
 	var area := _scene_rect()
 	var source := _source_rect()
+	# 비동기 계정 응답으로 MVP 화면이 생겨도 창 resize 없이 배경 영역을 갱신한다.
+	scenery.position=area.position
+	scenery.size=area.size
 	if area.end.y<size.y:
 		draw_rect(Rect2(0,area.end.y,size.x,size.y-area.end.y),Color(0.13,0.25,0.17,1))
 		draw_texture_rect(ground_fade,Rect2(0,area.end.y-75,size.x,75),false)
@@ -275,9 +283,9 @@ func _draw() -> void:
 	camper_sprite.visible=not shared_3d and state.get("phase", "") != "work"
 	if shared_3d:
 		var world_foot: Vector3=actor.position-Vector3(camp_world.origin_x,0,camp_world.origin_z)
-		var waiting_outside: bool = state.get("phase", "") == "setup" and actor.mode not in ["approach_install", "install", "saving"]
+		var waiting_outside: bool = state.get("phase", "") == "setup" and actor.mode not in ["approach_install", "install", "saving", "return_home"]
 		if waiting_outside:
-			world_foot = Vector3(-camp_world.origin_x + .5, 0, camp_world.site_depth - camp_world.origin_z + .55)
+			world_foot = actor.position-Vector3(camp_world.origin_x,0,camp_world.origin_z)
 		var pose: String="idle" if waiting_outside else actor.animation()
 		camp_world.update_camper(camper_sprite.sprite_frames,camp_world.screen_point(world_foot),pose == "walk",actor.facing_left if actor.mode != "sit" else false,pose,.1 if actor.mode == "sit" else 0.0,actor.seat_angle if actor.mode == "sit" else -1)
 		if mvp_screen != null and mvp_screen.viewing_scenery:
@@ -342,6 +350,7 @@ func _render() -> void:
 	if not show_3d_camp or state.get("phase","") != "setup":
 		if actor.mode in ["approach_install","install","saving"]: actor.cancel()
 	if state.get("phase","") != "free" and actor.mode in ["sit","approach_seat","walk"]: actor.cancel()
+	if state.get("phase","") not in ["setup","free"] and actor.mode=="return_home": actor.cancel()
 	if show_3d_camp:
 		camp_world.readonly = state.get("phase", "") != "setup"
 		if state.get("phase", "") != "setup" or mvp_screen == null:
@@ -408,10 +417,14 @@ func _render() -> void:
 			add_child(mvp_screen)
 			mvp_screen.use_field_editor(camp_world)
 			mvp_screen.installation_requested.connect(func(id: String, point: Vector3, angle: int):
-				actor.position = Vector3(.5, 0, camp_world.site_depth + .55)
 				if not actor.install(id,point,angle):
 					mvp_screen.install_failed("장비 옆까지 갈 수 없어요 · 위치를 바꾸거나 취소해 주세요"))
-			mvp_screen.installation_cancelled.connect(func(): actor.cancel())
+			mvp_screen.installation_cancelled.connect(func():
+				var returning: bool=actor.mode in ["approach_install","install","saving","return_home"]
+				actor.cancel()
+				if returning:
+					actor.configure(state,camp_world);actor.return_home(camp_world.waiting_position()))
+			mvp_screen.installation_completed.connect(func(): _return_after_install.call_deferred())
 			mvp_screen.effects_toggled.connect(func(value: bool): camp_world.effects.enabled=value)
 			mvp_screen.night_preview_toggled.connect(func(value: bool):
 				preview_mode="night" if value else "day"
@@ -422,6 +435,10 @@ func _render() -> void:
 		mvp_screen.night_button.text="밤" if _is_night() else "낮"
 		mvp_screen.apply_state(state, busy and not heartbeat_request, message if last_request_error else "", progress_check_required, busy)
 		if show_3d_camp: actor.configure(state,camp_world)
+		var next_home_key := "%s:%s"%[state.get("week",0),state.get("place","")]
+		if show_3d_camp and actor_home_key!=next_home_key:
+			actor_home_key=next_home_key
+			if state.get("phase","")=="setup": actor.position=actor.nearest(camp_world.waiting_position())
 		queue_redraw()
 		return
 	for child in content.get_children():
@@ -578,3 +595,8 @@ func _on_response(result: int, code: int, _headers: PackedStringArray, body: Pac
 			if queued.body is Dictionary:
 				queued.body.version = version
 			_send(queued.endpoint, queued.body)
+
+func _return_after_install() -> void:
+	if state.get("phase","") in ["setup","free"] and actor.mode=="saving":
+		actor.configure(state,camp_world)
+		actor.return_home(camp_world.waiting_position())

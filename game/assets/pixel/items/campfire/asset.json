@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "id": "campfire",
+  "source": "flames.png",
+  "cell_size_px": [
+    627,
+    627
+  ],
+  "frame_count": 4,
+  "fps": 8,
+  "loop": true,
+  "pivot_px_by_frame": [
+    [
+      313.5,
+      627
+    ],
+    [
+      302.0,
+      627
+    ],
+    [
+      313.5,
+      627
+    ],
+    [
+      301.0,
+      627
+    ]
+  ],
+  "rotation_degrees": [
+    0,
+    90,
+    180,
+    270
+  ],
+  "directions": "원형 화로는 회전 대칭이며 네 방향이 같은 불꽃 애니메이션을 공유한다.",
+  "sprite_world_width": 3.0,
+  "footprint_z_up": [
+    1.5,
+    1.5,
+    1.5
+  ],
+  "stackable": false,
+  "can_place_on_table": false
+}
