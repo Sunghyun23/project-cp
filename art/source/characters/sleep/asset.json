@@ -1,71 +1,240 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "asset_id": "selected_character_sleep_composition",
   "kind": "character_interaction",
+  "runtime": "game/ui/screens/camp_sleep.gd",
   "status": "runtime_integrated",
-  "coordinate_system": "screen_pixels; local origin at tent ground center",
-  "source": "Existing character_catalog.gd idle frame 2, actual field tent and sleeping_bag textures",
-  "output": "Runtime composition in game/ui/screens/camp_sleep.gd; no new raster file",
-  "tool": "Godot Texture2D cropping and CanvasItem drawing; existing art preserved",
-  "prompt": null,
-  "character_variants": [
-    "female_basic",
-    "female_rain",
-    "male_basic",
-    "male_rain"
-  ],
-  "closed_eyes_frame": {
-    "animation": "idle",
-    "frame": 2,
-    "head_region_normalized": [
-      0.16,
-      0.025,
-      0.72,
-      0.435
-    ]
+  "reference": "사용자가 제공한 여성(왼쪽)·남성(오른쪽) 취침 시안과 기존 인게임 캐릭터 화면",
+  "coordinate_system": "원점은 뷰포트 너비 50%, 높이 76%의 텐트 바닥 기준점. 슬롯과 너비는 텐트 너비 단위.",
+  "tool": "시안과 기존 게임 스프라이트를 참조한 ImageGen 원화와 투명 PNG 분리. 기존 남색 누빔 침낭 외곽에 남은 텐트 바닥 픽셀을 알파 마스크로 정리했다.",
+  "prompt": "기존 여성의 단발·주황 멜빵바지와 남성의 짧은 갈색 머리·올리브 조끼를 바탕으로, 후드 안에서 잠드는 맨머리와 팔을 베고 옆으로 누운 전신을 각각 제작.",
+  "cargo_source": "서버의 cargo 키와 gear_upgrades 등급. 장소는 place 키로 선택. 이 스프라이트의 슬롯은 취침 연출용이며 기존 장비의 현장 피벗, 회전, 충돌, 적재 데이터는 원래 메타데이터를 사용.",
+  "animation": {
+    "action": "sleep",
+    "duration_seconds": 2.65,
+    "loop": false,
+    "bubble_growth_seconds": 1.92,
+    "bubble_pop_end_seconds": 2.25,
+    "contact": "침낭 가장자리가 얼굴 아래를 덮고, 침낭 없이 잘 때는 팔을 베고 바닥에 눕는다. 모자는 장비 옆에 한 개 놓고 바닥 그림자를 표시한다.",
+    "completion": "기존 sleep 요청 한 번 전송"
   },
-  "equipment": {
-    "tent": "field_texture(tent, 0, gear_upgrades includes tent)",
-    "sleeping_bag": "field_texture(sleeping_bag, 0, gear_upgrades includes sleeping_bag)",
-    "fit_alpha_threshold": 32
-  },
-  "contact": {
-    "tent_base_screen": [
-      0.5,
-      0.77
-    ],
-    "bag_width_tent_ratio": 0.36,
-    "bag_bottom_tent_height_ratio": 0.1,
-    "bag_left_tent_ratio_by_tier": {
-      "starter": -0.03,
-      "upgraded": -0.25
+  "assets": {
+    "female": {
+      "output": "game/assets/pixel/sleep/female.png",
+      "canvas_px": [
+        358,
+        282
+      ],
+      "alpha": true,
+      "kind": "character_head",
+      "source": "기존 게임 캐릭터를 참조해 다시 그린 취침 머리 스프라이트",
+      "bag_head_slot": [
+        0.073,
+        -0.399
+      ],
+      "bag_head_width": 0.158,
+      "bubble_anchor": [
+        0.137,
+        -0.289
+      ]
     },
-    "head_at_bag_ratio": [
-      0.82,
-      0.2
+    "female_clothing": {
+      "output": "game/assets/pixel/sleep/female_clothing.png",
+      "canvas_px": [
+        416,
+        223
+      ],
+      "alpha": true,
+      "kind": "resting_character",
+      "source": "기존 캠핑복을 참조해 팔을 베고 누운 자세로 다시 그린 전신 스프라이트",
+      "slot_origin": [
+        -0.207,
+        -0.258
+      ],
+      "relative_width": 0.435,
+      "bubble_anchor": [
+        0.151,
+        -0.1
+      ]
+    },
+    "hat": {
+      "output": "game/assets/pixel/sleep/hat.png",
+      "canvas_px": [
+        266,
+        174
+      ],
+      "alpha": true,
+      "kind": "prop",
+      "source": "game/assets/pixel/camper-animations.png",
+      "slot_origin": [
+        -0.166,
+        -0.328
+      ],
+      "relative_width": 0.132,
+      "slot_without_bag": [
+        -0.252,
+        -0.172
+      ],
+      "source_frame": "idle 닫힌 눈 프레임의 실제 올리브색 모자. 챙 바닥면만 보완."
+    },
+    "lantern": {
+      "output": "game/assets/pixel/sleep/lantern.png",
+      "canvas_px": [
+        168,
+        300
+      ],
+      "alpha": true,
+      "kind": "sleep_only_item_variant",
+      "source": "사용자 취침 시안 기반 개별 장비 스프라이트",
+      "slot_origin": [
+        0.009,
+        -0.626
+      ],
+      "relative_width": 0.077,
+      "carried_item_id": "lantern",
+      "upgraded": false,
+      "slot_without_tent": [
+        0.265,
+        -0.17
+      ]
+    },
+    "lantern_upgraded": {
+      "output": "game/assets/pixel/sleep/lantern_upgraded.png",
+      "canvas_px": [
+        171,
+        300
+      ],
+      "alpha": true,
+      "kind": "sleep_only_item_variant",
+      "source": "사용자 취침 시안 기반 개별 장비 스프라이트",
+      "slot_origin": [
+        0.009,
+        -0.626
+      ],
+      "relative_width": 0.077,
+      "carried_item_id": "lantern",
+      "upgraded": true,
+      "slot_without_tent": [
+        0.265,
+        -0.17
+      ]
+    },
+    "male": {
+      "output": "game/assets/pixel/sleep/male.png",
+      "canvas_px": [
+        342,
+        273
+      ],
+      "alpha": true,
+      "kind": "character_head",
+      "source": "기존 게임 캐릭터를 참조해 다시 그린 취침 머리 스프라이트",
+      "bag_head_slot": [
+        0.073,
+        -0.399
+      ],
+      "bag_head_width": 0.158,
+      "bubble_anchor": [
+        0.137,
+        -0.289
+      ]
+    },
+    "male_clothing": {
+      "output": "game/assets/pixel/sleep/male_clothing.png",
+      "canvas_px": [
+        416,
+        219
+      ],
+      "alpha": true,
+      "kind": "resting_character",
+      "source": "기존 캠핑복을 참조해 팔을 베고 누운 자세로 다시 그린 전신 스프라이트",
+      "slot_origin": [
+        -0.207,
+        -0.258
+      ],
+      "relative_width": 0.435,
+      "bubble_anchor": [
+        0.151,
+        -0.1
+      ]
+    },
+    "sleeping_bag": {
+      "output": "game/assets/pixel/sleep/sleeping_bag.png",
+      "canvas_px": [
+        224,
+        120
+      ],
+      "alpha": true,
+      "kind": "sleep_only_item_variant",
+      "source": "game/assets/pixel/open-tent-sleep.png",
+      "slot_origin": [
+        -0.23,
+        -0.433
+      ],
+      "relative_width": 0.51,
+      "carried_item_id": "sleeping_bag",
+      "upgraded": false,
+      "relative_height": 0.38
+    },
+    "sleeping_bag_upgraded": {
+      "output": "game/assets/pixel/sleep/sleeping_bag_upgraded.png",
+      "canvas_px": [
+        224,
+        120
+      ],
+      "alpha": true,
+      "kind": "sleep_only_item_variant",
+      "source": "game/assets/pixel/open-tent-sleep.png",
+      "slot_origin": [
+        -0.23,
+        -0.433
+      ],
+      "relative_width": 0.51,
+      "carried_item_id": "sleeping_bag",
+      "upgraded": true,
+      "relative_height": 0.38
+    },
+    "tent": {
+      "output": "game/assets/pixel/sleep/tent.png",
+      "canvas_px": [
+        394,
+        300
+      ],
+      "alpha": true,
+      "kind": "sleep_only_item_variant",
+      "source": "사용자 취침 시안 기반 개별 장비 스프라이트",
+      "slot_origin": [
+        -0.5,
+        -0.74
+      ],
+      "relative_width": 1,
+      "carried_item_id": "tent",
+      "upgraded": false
+    },
+    "tent_upgraded": {
+      "output": "game/assets/pixel/sleep/tent_upgraded.png",
+      "canvas_px": [
+        394,
+        300
+      ],
+      "alpha": true,
+      "kind": "sleep_only_item_variant",
+      "source": "사용자 취침 시안 기반 개별 장비 스프라이트",
+      "slot_origin": [
+        -0.5,
+        -0.74
+      ],
+      "relative_width": 1,
+      "carried_item_id": "tent",
+      "upgraded": true
+    }
+  },
+  "verification": {
+    "script": "tools/verify-gear-appearance.gd",
+    "mobile_viewport_px": [
+      390,
+      844
     ],
-    "head_width_tent_ratio": 0.12
-  },
-  "direction": {
-    "tent_art_angle": 0,
-    "mirrored_bag_angles": [
-      180,
-      270
-    ],
-    "gameplay_field_rotation_unchanged": true
-  },
-  "interaction": {
-    "supported": true,
-    "trigger": "sleep with sleeping bag inside installed tent",
-    "animation": "closed eyes + nose bubble; 2.65 seconds",
-    "completion": "single existing sleep server command",
-    "collision": "uses existing tent/bag placement checks; cinematic adds no collision"
-  },
-  "validation": "GPU screenshots for both equipment tiers and all four character/outfit variants, fixed completion regression; actual Android device untested",
-  "deployment_verification": {
-    "revision": "fce33935f09db1ea39a801e4718dd33fde6d3bb7",
-    "release": "20261129T101300Z-fce33935f09d-65760",
-    "public_web": "390x844 / 820x920 upgraded equipment and selected female sleep verified; one sleep completion request",
-    "real_android_device": "미검증"
+    "hardware": "Android 실기기 미실행",
+    "combinations": "여성·남성 각각 적재 장비 8조합과 등급 설정 3종을 렌더링"
   }
 }

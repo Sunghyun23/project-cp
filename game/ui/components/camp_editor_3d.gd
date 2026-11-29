@@ -36,6 +36,8 @@ const Assets = preload("res://ui/components/mvp_assets.gd")
 const Effects = preload("res://effects/camp_effects_3d.gd")
 var effects
 var camper_3d: AnimatedSprite3D
+var chair_foregrounds: Dictionary = {}
+var seated_armrest: Sprite3D
 const Catalog = preload("res://ui/components/character_catalog.gd")
 var viewport_3d: SubViewport
 var world: Node3D
@@ -155,7 +157,35 @@ func model(id: String, angle: int = 0) -> Node3D:
 		flame.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(flame)
 
+	if id == "chair":
+		var armrest := sprite.duplicate() as Sprite3D
+		armrest.name = "ForegroundArmrest"
+		armrest.texture = chair_foreground(sprite.texture, angle, upgraded)
+		armrest.position += camera.global_basis.z * .12
+		armrest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		armrest.hide()
+		node.add_child(armrest)
+
 	return node
+
+func chair_foreground(texture: Texture2D, angle: int, upgraded: bool) -> Texture2D:
+	var tier := "upgraded" if upgraded else "basic"
+	var key := "%s_%d" % [tier, angle]
+	if not chair_foregrounds.has(key):
+		var source := texture.get_image()
+		var image := Image.create_empty(source.get_width(), source.get_height(), false, Image.FORMAT_RGBA8)
+		var polygon := PackedVector2Array()
+		for point: Array in Assets.directional_meta.items.chair.interaction.foreground_armrest_px_by_tier[tier][str(angle)]:
+			polygon.append(Vector2(point[0], point[1]))
+		var bounds := Rect2(polygon[0], Vector2.ZERO)
+		for point in polygon:
+			bounds = bounds.expand(point)
+		for y in range(int(bounds.position.y), int(bounds.end.y)):
+			for x in range(int(bounds.position.x), int(bounds.end.x)):
+				if Geometry2D.is_point_in_polygon(Vector2(x, y), polygon):
+					image.set_pixel(x, y, source.get_pixel(x, y))
+		chair_foregrounds[key] = ImageTexture.create_from_image(image)
+	return chair_foregrounds[key]
 
 func _ready() -> void:
 	stretch = true
@@ -403,11 +433,16 @@ func update_camper(frames: SpriteFrames, screen_foot: Vector2, walking: bool, fa
 	var frame: Texture2D=frames.get_frame_texture(animation_name,0)
 	camper_3d.pixel_size=2.6/float(frame.get_height())
 	camper_3d.position=Vector3(at)+Vector3(0,seat_height,0)+camera.global_basis.y*2.6*.44
+	if is_instance_valid(seated_armrest): seated_armrest.hide()
+	seated_armrest = null
 	if String(animation_name).begins_with("sit_"):
 		var angle := seat_rotation if seat_rotation >= 0 else int(String(animation_name).trim_prefix("sit_"))
 		for item in items_root.get_children():
 			if item.get_child(1).get_meta("item") != "chair": continue
 			var chair_sprite: Sprite3D=item.get_child(0)
+			seated_armrest = item.get_node("ForegroundArmrest")
+			seated_armrest.shaded = chair_sprite.shaded
+			seated_armrest.show()
 			var anchors: Dictionary=Assets.directional_meta.items.chair.interaction.seat_anchor_px_by_angle
 			var anchor: Array=anchors[str(angle)]
 			if "chair" in state.get("gear_upgrades",[]):

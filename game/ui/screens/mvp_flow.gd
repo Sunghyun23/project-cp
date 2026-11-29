@@ -323,11 +323,11 @@ func names(ids: Array) -> String:
 func act(command: String, choice: String = "", extra: Dictionary = {}) -> void:
 	if locked or is_instance_valid(sleep_scene): return
 	if command != "tick" and phase() == "setup" and (preview_dirty or installing or drop_pending): return
-	if command == "sleep" and field_editor != null and field_editor.bag_inside_tent():
+	if command == "sleep":
 		sleep_scene = CampSleep.new()
 		add_child(sleep_scene)
 		sleep_scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		sleep_scene.play(state, field_editor)
+		sleep_scene.play(state)
 		options.disabled = true
 		for item in camp_menu.get_children(): item.disabled = true
 		sleep_scene.finished.connect(func():
@@ -672,10 +672,12 @@ func render_details() -> void:
 		child.queue_free()
 	if details_mode == "settlement":
 		details_dialog.title = "이번 주 정산"
+		details_dialog.add_theme_color_override("title_color", Color.WHITE)
 		var metrics := HBoxContainer.new()
 		details.add_child(metrics)
 		for metric in [["↑ 수입", "+%d원" % int(state.week_income)], ["↓ 지출", "−%d원" % int(state.week_spent)], ["● 잔액", "%d원" % int(state.money)]]:
 			var value := label(metric[0] + "\n" + metric[1])
+			value.add_theme_color_override("font_color", Color.WHITE)
 			value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			metrics.add_child(value)
@@ -684,6 +686,7 @@ func render_details() -> void:
 		var parcels := button(details, "택배함 · %d개" % state.get("parcel_box", []).size(), "")
 		parcels.pressed.connect(open_details.bind("parcels"))
 	else:
+		details_dialog.remove_theme_color_override("title_color")
 		details_dialog.title = "집 택배함"
 		var parcels: Array = state.get("parcel_box", [])
 		var fee := int(state.get("parcel_fee", 5))

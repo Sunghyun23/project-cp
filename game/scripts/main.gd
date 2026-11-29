@@ -172,7 +172,7 @@ func _camp_is_active() -> bool:
 func _process(delta: float) -> void:
 	_tick_office(delta)
 	if camp_world != null and camp_world.visible:
-		var active := _camp_is_active()
+		var active := _camp_is_active() and (mvp_screen == null or not is_instance_valid(mvp_screen.sleep_scene))
 		if active and not progress_check_required:
 			if state.get("phase","") == "free":
 				var focused := get_viewport().gui_get_focus_owner()
@@ -233,23 +233,72 @@ func _seat_nearest() -> void:
 	if not actor.seat(point,CAMP_EDITOR.rotation_of(chair)):
 		actor_message="의자까지 갈 수 있는 길이 없어요"
 
+const CAMP_TAP_SLOP := 12.0
+const CAMP_TAP_MS := 450
+var camp_pointer := -2
+var camp_press_at := Vector2.ZERO
+var camp_pointer_at := Vector2.ZERO
+var camp_press_ms := 0
+var camp_panning := false
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		camp_pointer = -2
+
+func _camp_pointer_input(event: InputEvent) -> void:
+	var pointer := -2
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		pointer = event.index
+	elif event is InputEventMouse and event.device != InputEvent.DEVICE_ID_EMULATION:
+		if event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT: return
+		pointer = -1
+	if pointer == -2: return
+	if event is InputEventMouseButton or event is InputEventScreenTouch:
+		if event.pressed:
+			if camp_pointer != -2 or not _scene_rect().has_point(event.position): return
+			camp_pointer = pointer
+			camp_press_at = event.position
+			camp_pointer_at = event.position
+			camp_press_ms = Time.get_ticks_msec()
+			camp_panning = false
+		elif camp_pointer == pointer:
+			camp_pointer = -2
+			if not camp_panning and camp_press_at.distance_to(event.position) < CAMP_TAP_SLOP and Time.get_ticks_msec() - camp_press_ms <= CAMP_TAP_MS:
+				if not (event is InputEventScreenTouch and event.canceled):
+					_camp_tap(event.position)
+		else:
+			return
+	elif camp_pointer == pointer:
+		if not camp_panning and camp_press_at.distance_to(event.position) >= CAMP_TAP_SLOP:
+			camp_panning = true
+		if camp_panning:
+			camp_world.pan_canvas(Vector2(event.position.x - camp_pointer_at.x, 0))
+			camp_pointer_at = event.position
+	else:
+		return
+	accept_event()
+
+func _camp_tap(at_screen: Vector2) -> void:
+	grab_focus()
+	if camp_world.pick_item(at_screen) == "chair" and state.get("field", {}).has("chair"):
+		var chair: Dictionary = state.field.chair
+		if not actor.seat(Vector3(float(chair.x), float(chair.y), float(chair.z)), CAMP_EDITOR.rotation_of(chair)):
+			actor_message = "의자까지 갈 수 있는 길이 없어요"
+	else:
+		var at = camp_world.ground_point(at_screen, 0)
+		if at != null:
+			actor.move_to(Vector3(at) + Vector3(camp_world.origin_x, 0, camp_world.origin_z))
+
 func _gui_input(event: InputEvent) -> void:
 	if character_screen != null or work_screen != null: return
+	if camp_world.visible:
+		if state.get("phase", "") == "free" and not progress_check_required and _camp_is_active() and (mvp_screen == null or not is_instance_valid(mvp_screen.sleep_scene)):
+			_camp_pointer_input(event)
+		else:
+			camp_pointer = -2
+		return
 	var pressed: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed)
 	if not pressed or not _scene_rect().has_point(event.position): return
-	if camp_world.visible:
-		if state.get("phase","") != "free" or progress_check_required: return
-		grab_focus()
-		var item: String=camp_world.pick_item(event.position)
-		if item == "chair" and state.get("field",{}).has("chair"):
-			var p: Dictionary=state.field.chair
-			if not actor.seat(Vector3(float(p.x),float(p.y),float(p.z)),CAMP_EDITOR.rotation_of(p)):
-				actor_message="의자까지 갈 수 있는 길이 없어요"
-		else:
-			var at=camp_world.ground_point(event.position,0)
-			if at!=null: actor.move_to(Vector3(at)+Vector3(camp_world.origin_x,0,camp_world.origin_z))
-		accept_event()
-		return
 	grab_focus()
 	var source := _source_rect()
 	var uv: Vector2 = ((event.position - _scene_rect().position) / _scene_rect().size * source.size + source.position) / Vector2(DAY.get_size())

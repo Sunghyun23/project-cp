@@ -148,6 +148,28 @@ func run() -> void:
 	ui.begin_scenery()
 	assert(ui.viewing_scenery and not ui.dock.visible and ui.camp_menu.visible and ui.scenery_toggle.text == "감상 종료")
 	await frames()
+	# Horizontal touch drag should only pan, including when it ends with a release.
+	game.actor.cancel()
+	var center: Vector2 = world.image_focus
+	var pan_start := Vector2(410, 370)
+	var pan_press := InputEventScreenTouch.new()
+	pan_press.position = pan_start
+	pan_press.index = 0
+	pan_press.pressed = true
+	Input.parse_input_event(pan_press)
+	await process_frame
+	var pan_drag := InputEventScreenDrag.new()
+	pan_drag.index = 0
+	pan_drag.position = pan_start + Vector2(80, 0)
+	pan_drag.relative = Vector2(80, 0)
+	Input.parse_input_event(pan_drag)
+	await process_frame
+	pan_press.position = pan_drag.position
+	pan_press.pressed = false
+	Input.parse_input_event(pan_press)
+	await process_frame
+	assert(not is_equal_approx(world.image_focus.x, center.x) and is_equal_approx(world.image_focus.y, center.y))
+	assert(game.actor.mode == "idle")
 	# Real touch input reaches Main while the scenery view stays open.
 	var at: Vector2=world.screen_point(Vector3(5-world.origin_x,0,4-world.origin_z))
 	var touch := InputEventScreenTouch.new();touch.position=at;touch.index=0;touch.pressed=true
@@ -195,6 +217,7 @@ func run() -> void:
 				game.state.character_id=id;game.state.outfit=outfit;game._render()
 				await frames()
 				assert(world.camper_3d.animation == preload("res://ui/components/mvp_assets.gd").seated_animation(angle))
+				assert(world.seated_armrest.visible and not world.seated_armrest.texture.get_image().is_invisible())
 				if id=="female" and outfit=="basic": root.get_texture().get_image().save_png("/tmp/cp-seat-direction-%d.png"%angle)
 				var pose: AtlasTexture=world.camper_3d.sprite_frames.get_frame_texture(world.camper_3d.animation, 0)
 				assert(is_equal_approx(pose.region.position.x / pose.region.size.x, 3 - angle / 90))
@@ -270,6 +293,9 @@ func run() -> void:
 	game._render()
 	await frames()
 	assert(ui.details_dialog.visible and ui.details_mode == "settlement")
+	assert(ui.details_dialog.get_theme_color("title_color") == Color.WHITE)
+	for value in ui.details.get_child(0).get_children():
+		assert(value.get_theme_color("font_color") == Color.WHITE)
 	assert(ui.camp_menu.visible and not ui.dock.visible)
 	ui.open_details("parcels")
 	assert(ui.details_dialog.visible and ui.details_mode == "parcels" and ui.details.get_child(0).text.contains("5원"))

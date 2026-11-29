@@ -48,14 +48,14 @@ func run() -> void:
 			world.keep_actor_visible(world.waiting_position(),.5);await frames();aligned()
 			assert(game.state.field.is_empty(),"Camera movement must not save or move equipment")
 			print("PASS art ground alignment / exclusions / pan: ",place," ",extent)
-	# Installed campfire: true local light and deterministic sprite-frame motion.
+	# Installed campfire: true local light and deterministic flame motion.
 	root.size=Vector2i(820,920);game.state=fixture("lake")
 	game.state.phase="free";game.state.camp_minute=1200
 	game.state.cargo={"campfire":{},"chair":{}}
 	game.state.field={"campfire":{"x":4,"y":0,"z":3},"chair":{"x":2,"y":0,"z":3}}
 	game._render();game.mvp_screen.set_process(false);await frames()
 	game.camp_world.set_process(false)
-	var effects=game.camp_world.effects;effects.active=true;effects.frozen=true;effects.clock=0;effects.fire_frame=-1;effects._process(0)
+	var effects=game.camp_world.effects;effects.active=true;effects.frozen=true;effects.clock=0;effects._process(0)
 	assert(effects.has_campfire and effects.campfire.visible and effects.campfire.light_energy>0)
 	assert(effects.campfire.omni_range==6.5 and effects.campfire.shadow_enabled)
 	assert(effects.embers.size()==32 and effects.smoke.size()==8)
@@ -63,9 +63,9 @@ func run() -> void:
 	for item in game.camp_world.items_root.get_children():
 		if item.get_child(1).get_meta("item")=="campfire": sprite=item.get_child(0)
 	var fire_mesh: MeshInstance3D=sprite.get_parent().get_node("FlameComposite")
-	var first=fire_mesh.material_override.get_shader_parameter("frame")
+	var first=fire_mesh.material_override.get_shader_parameter("flame_time")
 	effects.clock=.25;effects._process(0)
-	assert(fire_mesh.material_override.get_shader_parameter("frame")!=first,"Flame frames must animate")
+	assert(fire_mesh.material_override.get_shader_parameter("flame_time")!=first,"Flame must animate")
 	assert(sprite.texture.region==Rect2(0,0,627,627),"Base texture and pivot must remain fixed")
 	await frames();root.get_texture().get_image().save_png("/tmp/cp-campfire-night.png")
 	game.state.field={};game._render();await frames();effects.active=true;effects._process(0)

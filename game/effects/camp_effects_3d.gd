@@ -12,7 +12,6 @@ var fire_halos: Array[MeshInstance3D]=[]
 var fire_pools: Array[MeshInstance3D]=[]
 var embers: Array[MeshInstance3D]=[]
 var smoke: Array[MeshInstance3D]=[]
-var fire_frame := -1
 var enabled := true
 var shadows := true
 var night := false
@@ -211,10 +210,7 @@ func update_campfire() -> void:
 		var life:=fmod(clock*.15+i*.137,1.0)
 		billboard(smoke[i],campfire_at+Vector3(sin(life*4+i)*life*.6,.6+life*3.1,0),Vector2.ONE*(.35+life*.9))
 		smoke[i].material_override.set_shader_parameter("tint",Color(.18,.22,.25,sin(life*PI)*.10))
-	var frame:=int(clock*8)%4
-	if frame!=fire_frame:
-		fire_frame=frame
-		for item in sprites_root.get_children():
-			if item.get_child(1).get_meta("item")!="campfire": continue
-			var composite: MeshInstance3D=item.get_node("FlameComposite")
-			composite.material_override.set_shader_parameter("frame",frame)
+	for item in sprites_root.get_children():
+		if item.get_child(1).get_meta("item") != "campfire": continue
+		var composite: MeshInstance3D = item.get_node("FlameComposite")
+		composite.material_override.set_shader_parameter("flame_time", fposmod(clock, 1.0))

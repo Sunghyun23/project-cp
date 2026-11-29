@@ -84,9 +84,13 @@ func make_stamp(caption: String, decision: String, color: String) -> Button:
 	var style:=StyleBoxFlat.new();style.bg_color=Color(color);style.border_color=Color("d8c89f")
 	style.set_border_width_all(3);style.content_margin_left=8;style.content_margin_right=8
 	node.add_theme_stylebox_override("normal",style)
+	for variant in ["pressed", "hover_pressed", "disabled"]:
+		var stamp_style := style.duplicate() as StyleBoxFlat
+		stamp_style.bg_color = style.bg_color.darkened(.18)
+		node.add_theme_stylebox_override(variant, stamp_style)
 	node.add_theme_font_size_override("font_size",24)
 	node.add_theme_color_override("font_color",Color("fff5d9"))
-	for variant in ["font_focus_color","font_hover_color","font_pressed_color"]:
+	for variant in ["font_focus_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_disabled_color"]:
 		node.add_theme_color_override(variant,Color("fff5d9"))
 	node.pressed.connect(func(): judge(decision));node.paper_received.connect(func(): judge(decision))
 	return node

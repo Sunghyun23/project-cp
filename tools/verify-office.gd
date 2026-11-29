@@ -38,6 +38,10 @@ func run() -> void:
 	assert(sent.size()==before_pad+1 and sent.back().choice=="approve")
 	ui.apply_state(state,true,"저장 중",false)
 	var count:=sent.size();desk.judge("approve");assert(sent.size()==count and desk.approve.disabled and not desk.invoice.draggable)
+	for variant in ["pressed", "hover_pressed", "disabled"]:
+		var text_color: Color = desk.approve.get_theme_color("font_" + variant + "_color")
+		var background: Color = desk.approve.get_theme_stylebox(variant).bg_color
+		assert((text_color.srgb_to_linear().get_luminance() + .05) / (background.srgb_to_linear().get_luminance() + .05) >= 4.5)
 	ui.apply_state(state,false,"연결을 확인해 주세요",true)
 	assert(desk.reload_button.visible and desk.invoice_fields.amount.disabled)
 	ui.apply_state(state,false,"",false)

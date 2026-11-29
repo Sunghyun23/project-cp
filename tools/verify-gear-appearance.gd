@@ -22,33 +22,51 @@ func run() -> void:
 		game.state.field.chair.rotation_degrees=angle;game._render()
 		game.actor.mode="sit";game.actor.seat_angle=angle;game.actor.position=Vector3(1,0,4)
 		game.camp_world.update_camper(preload("res://ui/components/character_catalog.gd").frames("female"),Vector2(410,650),false,false,Assets.seated_animation(angle),.1,angle)
+		assert(game.camp_world.seated_armrest.visible and not game.camp_world.seated_armrest.texture.get_image().is_invisible())
 		await frames();root.get_texture().get_image().save_png("/tmp/cp-upgraded-chair-%d.png"%angle)
 	game.actor.cancel()
 	print("PASS upgrade appearance shared across inventory / field / four chair directions")
-	for upgraded in [false,true]:
-		game.state.gear_upgrades=["tent","sleeping_bag","chair","table"] if upgraded else []
-		for id in ["female","male"]:
-			for outfit in ["basic","rain"]:
-				game.state.character_id=id;game.state.outfit=outfit;game._render();await frames()
-				var sleep=Sleep.new();game.add_child(sleep);sleep.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);sleep.play(game.state,game.camp_world);sleep.set_process(false);sleep.elapsed=1.0
-				assert(sleep.character_id==id and sleep.outfit==outfit and sleep.upgraded_tent==upgraded and sleep.upgraded_bag==upgraded)
-				assert(sleep.tent_texture.get_image().get_data()==Sleep.tight(Assets.field_texture("tent",0,upgraded)).get_image().get_data())
-				await frames();root.get_texture().get_image().save_png("/tmp/cp-sleep-%s-%s-%s.png"%[id,outfit,upgraded])
-				sleep.queue_free();await process_frame
-	print("PASS sleep uses both tent tiers / both bag tiers / selected female-male / basic-rain")
+	root.size = Vector2i(390, 844)
+	for id in ["female", "male"]:
+		for mask in range(8):
+			var cargo := {}
+			var ids := ["tent", "lantern", "sleeping_bag"]
+			for i in range(ids.size()):
+				if mask & (1 << i): cargo[ids[i]] = {}
+			for upgrades in [[], ["tent", "sleeping_bag"], ["lantern"]]:
+				var sleep := Sleep.new()
+				game.mvp_screen.add_child(sleep)
+				sleep.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				sleep.play({"place":"lake", "character_id":id, "cargo":cargo, "gear_upgrades":upgrades,
+					"field":{"chair":{"x":99}, "tent":{"rotation_degrees":180}}})
+				sleep.set_process(false)
+				sleep.elapsed = 1.45
+				assert(sleep.head.resource_path.ends_with("/" + id + ".png"))
+				assert(sleep.resting_camper.resource_path.ends_with("/" + id + "_clothing.png"))
+				assert(sleep.equipment.size() == cargo.size())
+				for item in cargo:
+					var file: String = item + ("_upgraded" if item in upgrades else "") + ".png"
+					assert(sleep.equipment[item].resource_path.ends_with("/" + file))
+				await frames()
+				if upgrades == ["tent", "sleeping_bag"]:
+					root.get_texture().get_image().save_png("/tmp/cp-sleep-%s-%d.png" % [id, mask])
+				sleep.queue_free()
+				await process_frame
+	print("PASS phone sleep includes only cargo and picks independent tiers and original characters")
+
 	# Render the composite in isolation. Lower stone/log pixels must be byte-identical across frames.
 	game.state.field={"campfire":{"x":4,"y":0,"z":3}};game._render();await frames()
 	var world=game.camp_world;world.set_process(false);world.effects.enabled=false;world.effects._process(0);world.effects.set_process(false);world.camper_3d.visible=false
 	var node=world.items_root.get_child(0);var ink=node.get_node("FlameComposite").material_override
 	var rect: Rect2=world.item_screen_rect(node)
-	ink.set_shader_parameter("frame",0);await frames()
+	ink.set_shader_parameter("flame_time",0.0);await frames()
 	var first: Image=world.viewport_3d.get_texture().get_image()
 	var lower:=Rect2i(rect.position+Vector2(0,rect.size.y*.64),rect.size*Vector2(1,.36))
 	var base=first.get_region(lower).get_data()
-	for frame in [1,2,3]:
-		ink.set_shader_parameter("frame",frame);await frames()
+	for phase in [.2,.45,.75,1.0]:
+		ink.set_shader_parameter("flame_time",phase);await frames()
 		var next: Image=world.viewport_3d.get_texture().get_image()
-		assert(next.get_region(lower).get_data()==base,"Stone ring and logs moved in frame "+str(frame))
-		assert(next.get_data()!=first.get_data(),"Flame did not move")
-	print("PASS fixed stone/log pixels across all four animated flame frames")
+		assert(next.get_region(lower).get_data()==base,"Stone ring and logs moved in frame "+str(phase))
+		assert((next.get_data() == first.get_data()) == (phase == 1.0), "Flame must move and loop")
+	print("PASS stationary stone/log pixels and continuous repeating flame")
 	quit()
