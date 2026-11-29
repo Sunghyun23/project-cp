@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.projectcp.camping",
+      "sha256_cert_fingerprints": [
+        "96:80:22:D0:6D:3B:04:0C:43:C4:12:DD:EA:C3:34:AA:5D:CF:E4:F8:A1:97:D8:0A:42:C0:53:1C:9B:B2:C5:7A"
+      ]
+    }
+  }
+]

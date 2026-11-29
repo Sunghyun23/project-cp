@@ -4,6 +4,8 @@ export.cfg
 export_credentials.cfg
 .DS_Store
 .idea/
+.gradle/
+local.properties
 .vscode/
 **/build/
 **/builds/

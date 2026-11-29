@@ -41,6 +41,11 @@ html_path.write_text(html)
 # 게임 내보내기 파일 이름은 유지하고 별도의 로그인 진입점을 제공한다.
 import shutil
 root = Path("builds/web")
+shutil.copytree("web/.well-known", root / ".well-known", dirs_exist_ok=True)
+if Path("builds/android/project-cp.apk").exists():
+    (root / "downloads").mkdir(exist_ok=True)
+    for name in ("project-cp.apk", "project-cp.apk.sha256"):
+        shutil.copy2(Path("builds/android") / name, root / "downloads" / name)
 shutil.copy2(root / "index.html", root / "play.html")
 shutil.copy2("web/login.html", root / "index.html")
 for name in ("login.css", "login.js", "loading.css", "camping-intro.mp4"):

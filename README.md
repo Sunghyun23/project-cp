@@ -20,6 +20,8 @@ Android·웹용 캠핑 게임. 기획을 이어가며 Godot 로컬 프로토타�
 - 기획: 한 사람이 AI와 대화하며 게임을 구체화하고 AI가 문서 대부분을 작성·갱신한다.
 - 개발 컴퓨터: 맥북 사용 계획. 이 초기 문서는 클라우드에서 작성했다.
 
+Android 설치 테스트: `bash tools/build-android.sh` → `builds/android/project-cp.apk`. 기존 웹에 연결하는 온라인 테스트 앱이며 [구성·설치·검증 범위](docs/07-technical/android.md#웹-연결형-설치-앱--d204-2026-11-29)를 참고한다.
+
 ## 시작하기
 
 [기획 목차](docs/README.md) → [콘셉트](docs/01-vision/concept.md) → [MVP 범위](docs/01-vision/scope.md) 순서로 읽는다.

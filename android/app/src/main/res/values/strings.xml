@@ -1,0 +1,5 @@
+<resources>
+    <color name="camp_night">#153E42</color>
+    <string name="app_name">project-cp</string>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://project-cp-3-107-24-136.sslip.io\"}}]</string>
+</resources>

@@ -66,6 +66,10 @@ if [[ "$mode" == all ]]; then
   for file in compose.server.yaml compose.public.yaml infra/Caddyfile infra/Caddyfile.public; do cp "$stage/unpack/$file" "$file"; done
 fi
 # 기존 Caddy 바인드는 이전 디렉터리를 계속 보며 재생성 시 새 파일로 전환한다.
+# 웹 전용 CI는 APK를 다시 만들지 않으므로 마지막 설치 파일을 보존한다.
+if [[ -d builds/web/downloads && ! -d "$stage/unpack/builds/web/downloads" ]]; then
+  cp -a builds/web/downloads "$stage/unpack/builds/web/downloads"
+fi
 mv builds/web "$stage/previous-web"
 mv "$stage/unpack/builds/web" builds/web
 if [[ "$mode" == all ]]; then sudo docker compose "${compose_args[@]}" up -d; fi

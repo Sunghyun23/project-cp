@@ -1,0 +1,19 @@
+{
+  "id": "project_cp_launcher",
+  "kind": "android_launcher_icon",
+  "tool": "built-in image_gen",
+  "status": "Android launcher connected; physical device unchecked",
+  "source": "project-cp.png",
+  "image_pixels": [
+    1254,
+    1254
+  ],
+  "coordinate_system": "image top-left pixels",
+  "game_placement": "not applicable: launcher UI only",
+  "variants": {
+    "legacy": "android/app/src/main/res/mipmap-*/ic_launcher.png",
+    "adaptive": "android/app/src/main/res/drawable-nodpi/camp_icon.png"
+  },
+  "adaptive_art_scale": 0.7,
+  "prompt": "Use case: logo-brand. Create a cute polished Android launcher icon for a cozy pixel-art camping game named project-cp. Square full-bleed raster image, no lettering or text. A single adorable rounded khaki dome tent with warm glowing doorway, a small smiling star above, dark teal night background. Chunky crisp pixel-art with minimal detail, gentle cream and warm amber highlights. Bold simple silhouette readable at 48 pixels. Keep all important art in central 60% so Android circular/squircle masks never crop it. Background fills all corners; no pre-rounded frame, no border, no watermark. This is an app launcher graphic, not an in-game item."
+}

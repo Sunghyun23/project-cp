@@ -3,7 +3,7 @@
 - 상태: 화면 대응 요구 확정, 수치·기종·구현 방식 미정
 - 담당: AI, 기획자 검토
 - 관련 문서: [기술 설계](README.md), [UX](../05-ux/README.md), [완료 기준](../08-production/acceptance.md), [결정 기록](../decisions.md)
-- 변경일: 2026-11-27
+- 변경일: 2026-11-29
 
 ## 확정 요구
 
@@ -42,7 +42,7 @@ Android 앱은 일반 스마트폰과 폴더블 기기를 지원한다. 일반 �
 - 멀티 윈도우·분할 화면의 지원 범위와 폴더블을 중간 각도로 펼치는 자세 전용 UI의 도입 여부.
 - 저사양·일반·폴더블 기기의 프레임률·메모리 목표.
 
-현재는 요구사항을 문서화한 단계다. Android 빌드·기기별 해상도·접기·펼치기 동작은 아직 검증하지 않았다.
+화면 대응은 요구사항과 프로토타입 검사 단계다. 웹 연결형 APK 빌드는 아래 D204에 추가했으며 기기별 해상도·접기·펼치기는 아직 검증하지 않았다.
 
 ## 프로토타입 UI 확인 (2026-11-27)
 
@@ -53,3 +53,34 @@ Android 앱은 일반 스마트폰과 폴더블 기기를 지원한다. 일반 �
 사용자 피드백으로 물리 픽셀 기준의 UI 배율 비활성화를 제거했다. 웹은 canvas의 CSS 표시 크기를 논리 크기로 사용하고 Android는 화면 DPI/160으로 밀도를 보정한다. 접기·펼치기/창 크기 변경 시 다시 계산한다. 폭 960 이하에서는 글자 최소 24·버튼 높이 최소 56 논리 단위를 적용하며 PC의 기존 크기는 유지한다. 좁은 폰에서는 소지금/체력 문구를 줄이고 날짜/날씨와 조작 버튼을 별도 행으로 분리한다.
 
 `game/ui/ui_metrics.gd`가 공통 기준이며 캐릭터 선택·평일·MVP·이전 HUD에 적용한다. `tools/verify-ui-metrics.gd`로 390×844→820×920→1280×900→390×844 전환의 글자/버튼/패널 배치와 물리 1170×2532·논리 390×844의 3배 밀도 검사를 통과했다. 폰·폴드 크기의 네이티브 렌더링도 확인했다. 실제 Android 기기 터치·폴드 하드웨어 검증을 대신하지 않는다.
+
+## 웹 연결형 설치 앱 — D204 (2026-11-29)
+
+사용자 요청으로 이름이 `project-cp`인 Android 설치용 테스트 앱을 추가했다. 이번 앱은 기존 공개 웹을 Trusted Web Activity(TWA)로 여는 얇은 앱이며 Godot 네이티브 APK의 API·인증 구현을 대체하는 결정은 아니다. 게임은 기존 웹 빌드와 API를 사용하므로 인터넷 연결이 필요하고, 게임 콘텐츠 업데이트는 웹 배포에 따라간다. 앱 이름·아이콘·접속 주소·서명 변경은 APK 재설치/업데이트가 필요하다.
+
+- 패키지: `io.projectcp.camping`, 버전 `0.1.0`/1, 이름 `project-cp`.
+- 시작 주소: `https://project-cp-3-107-24-136.sslip.io/`. 기존 로그인 화면으로 진입하며 브라우저의 로그인 세션을 사용한다. Google 인증을 임베디드 WebView에서 처리하지 않는다.
+- 지원 브라우저와 사이트 인증이 맞으면 전체 화면으로 실행한다. 브라우저가 TWA를 지원하지 않거나 인증이 실패하면 주소 표시줄이 있는 Custom Tab 등으로 대체될 수 있다. Android 최소 설치 수준 API 23은 게임의 전체 기기 지원 보증이 아니다.
+- 가로·세로를 강제로 고정하지 않고 기존 반응형 웹을 사용한다. 폴더블 실기기 요구와 검증 행렬은 유지한다.
+- 공개 연결 인증: `web/.well-known/assetlinks.json`은 이 APK의 공개 서명 SHA-256 지문을 등록한다. 비밀 키는 `.tools/android/project-cp-debug.keystore`에만 두고 커밋하지 않는다. 이 키를 잃으면 기존 앱 업데이트가 불가능하므로 다른 키로 빌드한 경우 앱 삭제·재설치와 인증 문서 재배포가 필요하다.
+- 아이콘: [원화·프롬프트·연결 정보](../../art/source/app-icon/asset.json). 별과 텐트의 픽셀 그림을 런처 밀도별 PNG와 원형 등 적응형 마스크용 그림으로 연결했다. 게임 속 배치 장비가 아니다.
+
+### 빌드와 설치
+
+고정 도구: Temurin JDK `17.0.21.1+2`, Gradle `8.11.1`, Android Gradle Plugin `8.9.2`, SDK Platform `35`, Build-tools `35.0.1`, Command-line tools `19.0`(13114758), Platform-tools `37.0.3`, android-browser-helper `2.6.2`, AndroidX Browser `1.8.0`. 이번 Java/TWA 앱에는 NDK·CMake가 필요 없다. 네이티브 Godot 도구 초안은 [개발 환경](development.md)을 따른다.
+
+```sh
+bash tools/build-android.sh
+# 연결된 테스트 기기에 설치할 때만 실행
+.tools/android/sdk/platform-tools/adb install -r builds/android/project-cp.apk
+```
+
+JDK/SDK/Gradle은 `.tools/android`에 설치하며 외부 JDK와 SDK는 `JAVA_HOME`·`ANDROID_HOME`으로 지정할 수 있다. Gradle 캐시는 프로젝트 `.tools` 아래에 둔다. 산출물 `builds/android/project-cp.apk`는 로컬 테스트용 debug 서명이며 Play Store 제출용 출시 빌드는 아니다. `project-cp.apk.sha256`과 해당 APK의 `assetlinks.json`도 함께 생성한다. 새 인증서를 사용할 때에는 생성된 연결 문서를 `web/.well-known/assetlinks.json`에 반영하고 웹을 다시 배포한다.
+
+공식 근거: [TWA와 사이트 인증](https://developer.android.com/develop/ui/views/layout/webapps/trusted-web-activities), [Google OAuth의 임베디드 사용자 에이전트 정책](https://developers.google.com/identity/protocols/oauth2/policies), [AGP 8.9 도구 호환표](https://developer.android.com/build/releases/agp-8-9-0-release-notes).
+
+다운로드 배포 경로는 `/downloads/project-cp.apk`와 `/downloads/project-cp.apk.sha256`이다. 웹 전용 CI 배포 시 마지막 APK를 보존한다. 새 APK는 로컬 Android 빌드 후 웹 배포에 포함한다.
+
+### 검증 범위
+
+2026-11-29 APK 빌드·서명 검증·패키지/아이콘 포함 검사를 통과했다. Android Lint는 오류 0·경고 9(아이콘 외형·단색 변형, 고정 의존성 버전, 이전 API/백업 속성 안내)다. ADB 연결 기기는 없어 실제 설치는 미실행이다. 실제 기기의 설치, 전체 화면 인증, Google·게스트 로그인, 터치·게임패드, 접기·펼치기와 성능은 별도 실기기 검증 대상이다. 빌드 성공만으로 위 표의 미실행 결과를 통과로 변경하지 않는다.
