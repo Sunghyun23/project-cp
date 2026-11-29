@@ -88,5 +88,11 @@
   "prompt": "Production transparent 2x2 pixel sprite sheet; same circular grey stone campfire pit with crossed brown logs; four flickering amber/yellow flame frames; fixed ground pivots; no ground, furniture, text, outside shadow or painted diffuse glow. Isometric 3/4 view, crisp chunky pixels.",
   "validation": "원화·투명도 확인, Godot 불꽃 프레임/광원/국소 발광/불티/철거 정리 검사 완료, 실제 Android 미검증",
   "balance": "AI prototype price 30, not final economy",
-  "prompt_file": "prompt.txt"
+  "prompt_file": "prompt.txt",
+  "deployment_verification": {
+    "revision": "30e7e57ab9ebf08243fe91d1c7285d5b34fc95b8",
+    "release": "20261129T062055Z-30e7e57ab9eb-50367",
+    "public_flow": "구매→적재→현장 설치→귀가→결산·보관 저장 확인",
+    "real_android_device": "미검증"
+  }
 }
