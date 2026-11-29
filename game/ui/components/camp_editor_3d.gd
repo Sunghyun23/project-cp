@@ -145,6 +145,16 @@ func model(id: String, angle: int = 0) -> Node3D:
 	collider.position.y = bounds.size.y/2
 	body.add_child(collider)
 	node.add_child(body)
+	if id=="campfire":
+		sprite.visible=false
+		var flame:=MeshInstance3D.new();flame.name="FlameComposite"
+		var quad:=QuadMesh.new();quad.size=Vector2(width,width);flame.mesh=quad
+		flame.position=sprite.position
+		var ink:=ShaderMaterial.new();ink.shader=preload("res://effects/campfire_sprite.gdshader")
+		ink.set_shader_parameter("atlas",Assets.CAMPFIRE);flame.material_override=ink
+		flame.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(flame)
+
 	return node
 
 func _ready() -> void:
@@ -371,6 +381,8 @@ func set_installation_preview(preview: bool, installing: bool) -> void:
 		selected_node.visible=not installation_active
 		var sprite: Sprite3D=selected_node.get_child(0)
 		sprite.modulate.a=.25 if preview_only else 1.0 if field.has(selected) else .65
+		if selected_node.has_node("FlameComposite"):
+			selected_node.get_node("FlameComposite").material_override.set_shader_parameter("opacity",sprite.modulate.a)
 		sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISABLED if preview_only or not field.has(selected) else SpriteBase3D.ALPHA_CUT_DISCARD
 		sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if preview_only else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if preview_only:
@@ -398,6 +410,8 @@ func update_camper(frames: SpriteFrames, screen_foot: Vector2, walking: bool, fa
 			var chair_sprite: Sprite3D=item.get_child(0)
 			var anchors: Dictionary=Assets.directional_meta.items.chair.interaction.seat_anchor_px_by_angle
 			var anchor: Array=anchors[str(angle)]
+			if "chair" in state.get("gear_upgrades",[]):
+				anchor=Assets.directional_meta.items.chair.interaction.upgraded.seat_anchor_px_by_angle[str(angle)]
 			var anchor_world := chair_sprite.global_position+camera.global_basis.x*(float(anchor[0])-128)*chair_sprite.pixel_size-camera.global_basis.y*(float(anchor[1])-128)*chair_sprite.pixel_size
 			camper_3d.position=anchor_world+camera.global_basis.y*(345.0/512.0-.5)*2.6+camera.global_basis.z*.025
 			break

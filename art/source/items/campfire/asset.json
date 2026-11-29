@@ -94,5 +94,12 @@
     "release": "20261129T062055Z-30e7e57ab9eb-50367",
     "public_flow": "구매→적재→현장 설치→귀가→결산·보관 저장 확인",
     "real_android_device": "미검증"
+  },
+  "animation_compositing": {
+    "renderer": "game/effects/campfire_sprite.gdshader",
+    "static_base": "frame 0 stone ring + logs, fixed transform/pivot",
+    "moving": "orange/yellow flame mask only, frame aligned to frame 0",
+    "mask": "uv.y < 0.60; r > 0.65; g > 0.23; b < g * 0.72; r > b * 1.7",
+    "verification": "four-frame lower stone/log pixels identical in isolated GPU render"
   }
 }

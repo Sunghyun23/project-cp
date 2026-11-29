@@ -5,7 +5,14 @@ signal finished
 const Assets = preload("res://ui/components/mvp_assets.gd")
 const LAKE_NIGHT = preload("res://assets/pixel/campsite-night-terrain.png")
 const DURATION := 2.65
-const TENT_INTERIOR = preload("res://assets/pixel/open-tent-sleep.png")
+const Catalog = preload("res://ui/components/character_catalog.gd")
+var tent_texture: Texture2D
+var bag_texture: Texture2D
+var head_texture: Texture2D
+var character_id := "female"
+var outfit := "basic"
+var upgraded_tent := false
+var upgraded_bag := false
 
 var background: Texture2D
 var props: Array[Dictionary] = []
@@ -18,6 +25,13 @@ func play(state: Dictionary, editor: Control) -> void:
 	z_index = 20
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	character_id=state.get("character_id","female");outfit=state.get("outfit","basic")
+	upgraded_tent="tent" in state.get("gear_upgrades",[])
+	upgraded_bag="sleeping_bag" in state.get("gear_upgrades",[])
+	tent_texture=tight(Assets.field_texture("tent",0,upgraded_tent))
+	bag_texture=tight(Assets.field_texture("sleeping_bag",0,upgraded_bag))
+	var closed: Texture2D=Catalog.frames(character_id,outfit).get_frame_texture("idle",2)
+	head_texture=ImageTexture.create_from_image(closed.get_image().get_region(Rect2i(Vector2(closed.get_size())*Vector2(.16,.025),Vector2(closed.get_size())*Vector2(.72,.435))))
 	background = Assets.PINE_NIGHT if state.get("place") == "pine" else LAKE_NIGHT
 	for item in editor.items_root.get_children():
 		var id: String = item.get_child(1).get_meta("item")
@@ -48,23 +62,44 @@ func _draw() -> void:
 	draw_texture_rect(background, Rect2((size - backdrop_size) * .5, backdrop_size), false)
 	draw_rect(Rect2(Vector2.ZERO, size), Color("10193138"))
 	var width := minf(size.x * .88, size.y * .68)
-	var tent_size := width * Vector2(1.0, float(TENT_INTERIOR.get_height()) / TENT_INTERIOR.get_width())
+	var tent_size := width * Vector2(1.0, float(tent_texture.get_height()) / tent_texture.get_width())
 	var base := size * Vector2(.5, .77)
 	var zoom := clampf(width / tent_width, 1.0, 2.15)
 	for prop in props:
 		var source: Rect2 = prop.rect
 		var rect := Rect2(base + (source.position - tent_anchor) * zoom, source.size * zoom)
 		draw_texture_rect(prop.texture, rect, false, Color("9ca5bd"))
-	var tent_rect := Rect2(base - tent_size * Vector2(.5, 1.0), tent_size)
-	var mirrored := bag_turn in [2, 3]
-	if mirrored:
-		draw_set_transform(base, 0, Vector2(-1, 1))
-		draw_texture_rect(TENT_INTERIOR, Rect2(tent_rect.position - base, tent_size), false)
-		draw_set_transform(Vector2.ZERO)
-	else:
-		draw_texture_rect(TENT_INTERIOR, tent_rect, false)
-	var nose := tent_rect.position + tent_size * Vector2(.365 if mirrored else .635, .59)
-	draw_sleep_bubble(nose, width / 170.0, -1.0 if mirrored else 1.0)
+	var mirrored := bag_turn in [2,3]
+	draw_set_transform(base,0,Vector2(-1 if mirrored else 1,1))
+	var local:=Rect2(-tent_size*Vector2(.5,1),tent_size)
+	draw_texture_rect(tent_texture,local,false)
+	# Separate equipment and the selected character; no fixed face or old tent baked into the scene.
+	var bag_size:=Vector2(width*.36,width*.36*bag_texture.get_height()/bag_texture.get_width())
+	var bag_left:=width*(-.25 if upgraded_tent else -.03)
+	var bag_bottom:=-tent_size.y*.10
+	var bag_rect:=Rect2(Vector2(bag_left,bag_bottom-bag_size.y),bag_size)
+	draw_texture_rect(bag_texture,bag_rect,false)
+	var head_width:=width*.12
+	var head_size:=Vector2(head_width,head_width*head_texture.get_height()/head_texture.get_width())
+	var head_center:=Vector2(bag_left+bag_size.x*.82,bag_bottom-bag_size.y*.80)
+	draw_set_transform(base+head_center*Vector2(-1 if mirrored else 1,1),.32*(-1 if mirrored else 1),Vector2(-1 if mirrored else 1,1))
+	draw_texture_rect(head_texture,Rect2(-head_size*.5,head_size),false)
+	draw_set_transform(Vector2.ZERO)
+	var nose:=base+head_center*Vector2(-1 if mirrored else 1,1)+Vector2(0,-head_size.y*.15)
+	draw_sleep_bubble(nose,width/170.0,-1.0 if mirrored else 1.0)
+
+static func tight(texture: Texture2D) -> Texture2D:
+	var image:=texture.get_image()
+	if image.is_compressed(): image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	var pixels:=image.get_data();var w:=image.get_width();var h:=image.get_height()
+	var left:=w;var top:=h;var right:=0;var bottom:=0
+	# Ignore almost-transparent generation residue when fitting the equipment into the tent.
+	for y in range(h):
+		for x in range(w):
+			if pixels[(y*w+x)*4+3]<=32: continue
+			left=mini(left,x);top=mini(top,y);right=maxi(right,x+1);bottom=maxi(bottom,y+1)
+	return ImageTexture.create_from_image(image.get_region(Rect2i(left,top,right-left,bottom-top)))
 
 func draw_sleep_bubble(bubble_origin: Vector2, pixel: float, facing: float) -> void:
 	if elapsed < 1.92:

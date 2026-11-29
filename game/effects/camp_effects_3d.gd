@@ -216,11 +216,5 @@ func update_campfire() -> void:
 		fire_frame=frame
 		for item in sprites_root.get_children():
 			if item.get_child(1).get_meta("item")!="campfire": continue
-			var sprite: Sprite3D=item.get_child(0)
-			sprite.texture=Assets.campfire_texture(frame)
-			var cell: Array=Assets.campfire_meta.cell_size_px
-			var pivot: Array=Assets.campfire_meta.pivot_px_by_frame[frame]
-			var width:=float(Assets.campfire_meta.sprite_world_width)
-			sprite.position=camera.global_basis.x*width*(.5-float(pivot[0])/float(cell[0]))+camera.global_basis.y*width*(float(pivot[1])/float(cell[1])-.5)
-			sprite.shaded=false
-			sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var composite: MeshInstance3D=item.get_node("FlameComposite")
+			composite.material_override.set_shader_parameter("frame",frame)

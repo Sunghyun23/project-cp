@@ -62,9 +62,11 @@ func run() -> void:
 	var sprite: Sprite3D
 	for item in game.camp_world.items_root.get_children():
 		if item.get_child(1).get_meta("item")=="campfire": sprite=item.get_child(0)
-	var first: Rect2=sprite.texture.region
+	var fire_mesh: MeshInstance3D=sprite.get_parent().get_node("FlameComposite")
+	var first=fire_mesh.material_override.get_shader_parameter("frame")
 	effects.clock=.25;effects._process(0)
-	assert(sprite.texture.region!=first,"Flame frames must animate")
+	assert(fire_mesh.material_override.get_shader_parameter("frame")!=first,"Flame frames must animate")
+	assert(sprite.texture.region==Rect2(0,0,627,627),"Base texture and pivot must remain fixed")
 	await frames();root.get_texture().get_image().save_png("/tmp/cp-campfire-night.png")
 	game.state.field={};game._render();await frames();effects.active=true;effects._process(0)
 	assert(not effects.has_campfire and not effects.campfire.visible)

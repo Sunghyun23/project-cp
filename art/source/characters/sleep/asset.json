@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "asset_id": "selected_character_sleep_composition",
+  "kind": "character_interaction",
+  "status": "runtime_integrated",
+  "coordinate_system": "screen_pixels; local origin at tent ground center",
+  "source": "Existing character_catalog.gd idle frame 2, actual field tent and sleeping_bag textures",
+  "output": "Runtime composition in game/ui/screens/camp_sleep.gd; no new raster file",
+  "tool": "Godot Texture2D cropping and CanvasItem drawing; existing art preserved",
+  "prompt": null,
+  "character_variants": ["female_basic", "female_rain", "male_basic", "male_rain"],
+  "closed_eyes_frame": {"animation": "idle", "frame": 2, "head_region_normalized": [0.16, 0.025, 0.72, 0.435]},
+  "equipment": {"tent": "field_texture(tent, 0, gear_upgrades includes tent)", "sleeping_bag": "field_texture(sleeping_bag, 0, gear_upgrades includes sleeping_bag)", "fit_alpha_threshold": 32},
+  "contact": {"tent_base_screen": [0.5, 0.77], "bag_width_tent_ratio": 0.36, "bag_bottom_tent_height_ratio": 0.10, "bag_left_tent_ratio_by_tier": {"starter": -0.03, "upgraded": -0.25}, "head_at_bag_ratio": [0.82, 0.20], "head_width_tent_ratio": 0.12},
+  "direction": {"tent_art_angle": 0, "mirrored_bag_angles": [180, 270], "gameplay_field_rotation_unchanged": true},
+  "interaction": {"supported": true, "trigger": "sleep with sleeping bag inside installed tent", "animation": "closed eyes + nose bubble; 2.65 seconds", "completion": "single existing sleep server command", "collision": "uses existing tent/bag placement checks; cinematic adds no collision"},
+  "validation": "GPU screenshots for both equipment tiers and all four character/outfit variants, fixed completion regression; actual Android device untested"
+}

@@ -171,7 +171,35 @@
         "seat_textures": [
           "game/assets/pixel/starter-furniture.png",
           "game/assets/pixel/field-furniture.png"
-        ]
+        ],
+        "upgraded": {
+          "texture": "game/assets/pixel/camping-props-directions.png",
+          "frame_by_angle": {
+            "0": 3,
+            "90": 2,
+            "180": 1,
+            "270": 0
+          },
+          "seat_anchor_px_by_angle": {
+            "0": [
+              119,
+              153
+            ],
+            "90": [
+              112,
+              149
+            ],
+            "180": [
+              123,
+              153
+            ],
+            "270": [
+              142,
+              155
+            ]
+          },
+          "sprite_world_width": 2.7
+        }
       }
     },
     "table": {
@@ -230,7 +258,8 @@
             224
           ]
         }
-      ]
+      ],
+      "upgraded_sprite_world_width": 3.0
     },
     "lantern": {
       "row": 3,

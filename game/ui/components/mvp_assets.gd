@@ -49,6 +49,7 @@ static func reference_texture(key: String, angle: int = 0) -> Texture2D:
 
 static func item_texture(id: String, upgraded: bool = false) -> Texture2D:
 	if id=="campfire": return campfire_texture()
+	if id in ["table","chair"] or (upgraded and id in ["tent","lantern","stove","rug"]): return field_texture(id,0,upgraded)
 	var reference := reference_gear_key(id,upgraded)
 	if not reference.is_empty(): return reference_texture(reference)
 	if id == "sleeping_bag": return starter_texture(4, 1 if upgraded else 0)
@@ -87,9 +88,9 @@ static func field_texture(id: String, angle: int = 0, upgraded: bool = false) ->
 	if uses_starter_atlas(id, upgraded):
 		var canvas_row := 0 if id == "tent" else 1 if id == "stove" else 5 if id == "lantern" else 3 if upgraded else 2
 		return starter_texture(canvas_row, posmod(angle / 90, 4))
-	if id in ["table", "chair"]:
+	if not upgraded and id in ["table", "chair"]:
 		var furniture := AtlasTexture.new()
-		furniture.atlas = FIELD_FURNITURE if upgraded else STARTER_FURNITURE
+		furniture.atlas = STARTER_FURNITURE
 		furniture.region = Rect2(Vector2i(posmod(angle / 90, 4), 0 if id == "table" else 1) * 256, Vector2i(256, 256))
 		return furniture
 	if not directional_meta.items.has(id): return item_texture(id)
@@ -97,7 +98,7 @@ static func field_texture(id: String, angle: int = 0, upgraded: bool = false) ->
 	var cell := Vector2(directional_meta.cell_size_px[0],directional_meta.cell_size_px[1])
 	var atlas := AtlasTexture.new()
 	atlas.atlas=DIRECTIONAL_PROPS
-	atlas.region=Rect2(Vector2((angle/90)%4,item.row)*cell,cell)
+	atlas.region=Rect2(Vector2((3-posmod(angle/90,4)) if id=="chair" and upgraded else posmod(angle/90,4),item.row)*cell,cell)
 	return atlas
 
 static func field_pivot(id: String, angle: int, upgraded: bool = false) -> Vector2:
@@ -110,7 +111,10 @@ static func field_pivot(id: String, angle: int, upgraded: bool = false) -> Vecto
 		var pivot: Array=meta.pivot_px_by_angle[str(posmod(angle,360))]
 		return Vector2(float(pivot[0])/float(meta.cell_size_px[0]),float(pivot[1])/float(meta.cell_size_px[1]))
 	if uses_starter_atlas(id, upgraded): return Vector2(.5, .8)
-	if id in ["table", "chair"]: return Vector2(.5, .75)
+	if not upgraded and id in ["table", "chair"]: return Vector2(.5, .75)
+	if id=="chair" and upgraded:
+		var frame: Dictionary=directional_meta.items.chair.frames[3-posmod(angle/90,4)]
+		return Vector2(frame.pivot_px[0],frame.pivot_px[1])/256.0
 	var point: Array = directional_meta.items[id].frames[(angle/90)%4].pivot_px
 	return Vector2(float(point[0])/directional_meta.cell_size_px[0],float(point[1])/directional_meta.cell_size_px[1])
 
@@ -120,7 +124,9 @@ static func field_sprite_width(id: String, upgraded: bool = false) -> float:
 	if not reference.is_empty(): return float(reference_gear[reference].sprite_world_width)
 	if uses_starter_atlas(id, upgraded):
 		return 3.65 if id == "tent" else 2.4 if id == "stove" else 1.30 if id == "lantern" else 160.0 / 52.0
-	if id in ["table", "chair"]: return 256.0 / 47.0
+	if not upgraded and id in ["table", "chair"]: return 256.0 / 47.0
+	if id=="chair": return 2.7
+	if id=="table": return 3.0
 	return float(directional_meta.items[id].sprite_world_width)
 
 static func seated_animation(chair_angle: int) -> String:
