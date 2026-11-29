@@ -271,9 +271,26 @@ final class MvpRules {
         }
         else {s.put("phase","setup");s.put("camp_day",0);if(!hasRainwear(s))s.put("outfit","basic");applyWeatherOutfit(s);s.put("camp_minute",960);s.put("field",new LinkedHashMap<>());s.put("stamina",Math.max(40,n(s,"stamina")));}
     }
+    static void beginPacking(Map<String,Object>s,boolean returning) {
+        if(returning) {
+            // 한 번에 정리하되 기존 장비별 철거 체력 소모는 유지한다.
+            int count=grid(s,"field").size();
+            for(int i=0;i<count;i++)spendStamina(s,1);
+            grid(s,"field").clear();
+            s.put("return_candidates",new ArrayList<>(grid(s,"cargo").keySet()));
+        }
+        s.put("cargo",new LinkedHashMap<>());
+        s.put("phase",returning?"return_pack":"packing");
+        s.put("pack_started",true);s.put("pack_finished",false);s.put("pack_remaining_ms",45000);
+    }
     static void tick(Map<String,Object>s,Map<String,Object>body) {
         int elapsed=integer(body,"elapsed_ms",0,2000);String phase=(String)s.get("phase");
-        if(phase.equals("work")) {
+        if(phase.equals("teardown")) {
+            // 이전 저장 진행도 버튼 없이 새 귀가 흐름으로 연결한다.
+            beginPacking(s,true);
+        } else if(Set.of("packing","return_pack").contains(phase)&&!Boolean.TRUE.equals(s.get("pack_started"))) {
+            s.put("pack_started",true);
+        } else if(phase.equals("work")) {
             DocumentWork.tick(s,elapsed);
         } else if(Set.of("packing","return_pack").contains(phase)&&Boolean.TRUE.equals(s.get("pack_started"))) {
             s.put("pack_remaining_ms",Math.max(0,n(s,"pack_remaining_ms")-elapsed));
@@ -284,7 +301,7 @@ final class MvpRules {
             if(n(s,"camp_elapsed_ms")/10000>previous/10000)spendStamina(s,1);
             if(n(s,"stamina")==0) {
                 s.put("status_note",n(s,"camp_day")==0?"체력이 바닥났어요. 잠을 자고 회복해요.":"체력이 바닥났어요. 장비를 정리하고 돌아가요.");
-                s.put("phase",n(s,"camp_day")==0?"sleep_required":"teardown");
+                if(n(s,"camp_day")==0)s.put("phase","sleep_required");else beginPacking(s,true);
             }
         }
     }
@@ -335,7 +352,7 @@ final class MvpRules {
             s.put("outfit_auto",choice.equals("auto"));
             if(choice.equals("auto"))applyWeatherOutfit(s);else s.put("outfit",choice);
         } else if(phase.equals("prepare")&&command.equals("prepare_done")) {
-            s.put("phase","packing");s.put("weather_cargo",true);s.put("cargo",new LinkedHashMap<>());s.put("pack_started",false);s.put("pack_finished",false);s.put("pack_remaining_ms",45000);
+            s.put("weather_cargo",true);beginPacking(s,false);
         } else if(Set.of("packing","return_pack").contains(phase)&&command.equals("start_pack")) {
             need(!Boolean.TRUE.equals(s.get("pack_started")),"이미 적재 중이에요.");s.put("pack_started",true);
         } else if(Set.of("packing","return_pack").contains(phase)&&command.equals("finish_pack")) {
@@ -363,15 +380,11 @@ final class MvpRules {
         } else if(Set.of("free","sleep_required").contains(phase)&&command.equals("sleep")) {
             need(n(s,"camp_day")==0,"일요일에는 귀가를 준비해요.");s.put("camp_day",1);applyWeatherOutfit(s);s.put("camp_minute",480);s.put("rested",false);s.put("stamina",Math.min(100,n(s,"stamina")+60));s.put("status_note","");s.put("phase","free");
         } else if(phase.equals("free")&&command.equals("leave_camp")) {
-            need(n(s,"camp_day")==1,"토요일에는 캠프에서 하룻밤 쉬어요.");s.put("phase","teardown");
+            need(n(s,"camp_day")==1,"토요일에는 캠프에서 하룻밤 쉬어요.");beginPacking(s,true);
         } else if(phase.equals("teardown")&&command.equals("take_down")) {
             need(grid(s,"field").containsKey(choice),"철거할 장비를 선택해 주세요.");removeField(s,choice);spendStamina(s,1);
         } else if(phase.equals("teardown")&&command.equals("teardown_done")) {
-            need(grid(s,"field").isEmpty(),"설치한 장비를 모두 철거해 주세요.");
-            // 귀가는 현장에 가져온 물건만 대상으로 하며 집의 미적재품은 보존한다.
-            var brought=new ArrayList<>(grid(s,"cargo").keySet());
-            s.put("return_candidates",brought);s.put("cargo",new LinkedHashMap<>());s.put("phase","return_pack");
-            s.put("pack_started",false);s.put("pack_finished",false);s.put("pack_remaining_ms",45000);
+            beginPacking(s,true);
         } else if(phase.equals("settlement")&&command.equals("next_week")) {
             add(s,"week",1);s.put("day",0);s.put("phase","work");s.put("place","");s.put("field",new LinkedHashMap<>());s.put("cargo",new LinkedHashMap<>());
             s.put("cooked",false);s.put("eaten",false);s.put("cooking",0);s.put("rested",false);

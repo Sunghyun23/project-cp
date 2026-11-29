@@ -99,6 +99,11 @@ func run() -> void:
 	ui.board.grab_focus()
 	var key:=InputEventKey.new();key.keycode=KEY_ENTER;key.pressed=true;Input.parse_input_event(key);await process_frame
 	assert(sent.size()==2)
+	state.phase="teardown";state.field={"tent":{},"stove":{}};await apply()
+	assert(ui.action_buttons.is_empty(),"Older teardown saves must not show per-item teardown buttons")
+	state.phase="packing";state.pack_started=false;await apply()
+	for action in ui.action_buttons:
+		assert(not action is Button or not "시작" in action.text,"Packing must not require a second start button")
 	root.get_texture().get_image().save_png("/tmp/cp-held-packing.png")
 	print("PASS return packing, rotation, keyboard fallback")
 	quit()

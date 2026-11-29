@@ -565,7 +565,7 @@ func render_body() -> void:
 			button(content, "✓ 라면 준비 완료" if state.meal_owned else "라면 한 끼 준비 · %d원" % meal_price, "buy_meal", "", not state.meal_owned and int(state.money) >= meal_price)
 			if not state.meal_owned:
 				note("음식 없이도 출발할 수 있어요. 캠핑 중 먹을 음식이 없다는 점을 기억해요.", 1)
-			button(content, "짐 싸러 가기  →", "prepare_done", "", true, true)
+			button(content, "짐싸기  →", "prepare_done", "", true, true)
 		"packing", "return_pack":
 			build_grid()
 		"setup":
@@ -603,15 +603,7 @@ func render_body() -> void:
 			note("체력이 바닥났어요. 오늘은 잠들어 회복해요.", 1)
 			button(content, "푹 자고 일요일 맞기", "sleep", "", true, true)
 		"teardown":
-			content.add_child(label("설치한 장비를 하나씩 철거해요. 체력이 없어도 정리는 할 수 있어요."))
-			var field_items: Array = state.field.keys()
-			if field_items.has("sleeping_bag"):
-				field_items.erase("sleeping_bag")
-				field_items.push_front("sleeping_bag")
-			for id in field_items:
-				var blocked: bool = id == "tent" and field_items.has("sleeping_bag") and field_editor != null and field_editor.bag_inside_tent()
-				button(content, "침낭을 먼저 접어 주세요" if blocked else item_name(id) + " 철거하기", "take_down", id, not blocked)
-			button(content, "귀가 짐 싸기  →", "teardown_done", "", state.field.is_empty(), true)
+			content.add_child(label("장비를 정리하고 짐싸기로 이어가고 있어요."))
 		"settlement":
 			camp_button("정산", "").pressed.connect(open_details.bind("settlement"))
 			camp_button("택배함", "").pressed.connect(open_details.bind("parcels"))
@@ -1030,7 +1022,7 @@ func build_grid() -> void:
 		content.add_child(label("미적재품은 집에 남아요."))
 	content.add_child(label("그림을 누른 채 트렁크로 끌어 놓으세요. 실은 짐도 바로 끌어 옮길 수 있어요."))
 	if not field and not state.pack_started:
-		button(content, "45초 짐 싸기 시작", "start_pack", "", true, true)
+		content.add_child(label("짐싸기를 준비하고 있어요."))
 	var controls := HBoxContainer.new()
 	content.add_child(controls)
 	var selected_label:=label("선택: "+item_name(selected_item))
@@ -1262,9 +1254,6 @@ func _process(delta: float) -> void:
 		return
 	var active := not bool(JavaScriptBridge.eval("document.hidden")) if OS.has_feature("web") else DisplayServer.window_is_focused()
 	if not active or check_required:
-		elapsed = 0
-		return
-	if phase() in ["packing", "return_pack"] and not state.get("pack_started", false):
 		elapsed = 0
 		return
 	if phase() in ["setup", "free", "cooking", "meal_ready", "teardown", "packing", "return_pack"]:

@@ -41,7 +41,7 @@ class MvpApiTest {
         void prepare(boolean food)throws Exception {
             act("select_character","male");for(int i=0;i<5;i++)act("work");assertEquals("place",s().get("phase"));
             act("choose_place","lake");act("shop_done");
-            if(food)act("buy_meal");act("set_clothes","rain");act("prepare_done");act("start_pack");
+            if(food)act("buy_meal");act("set_clothes","rain");act("prepare_done");
         }
     }
     @SuppressWarnings("unchecked") String officeAnswer(Player p) {
@@ -120,7 +120,7 @@ class MvpApiTest {
         p.act("finish_pack");assertEquals("setup",p.s().get("phase"));
         assertTrue(((Number)p.s().get("pack_remaining_ms")).intValue()>0);
         assertEquals(List.of("stove","chair","sleeping_bag","rainwear"),p.s().get("packing_result"));
-        p.act("setup_done");p.act("sleep");p.act("leave_camp");p.act("teardown_done");p.act("start_pack");
+        p.act("setup_done");p.act("sleep");p.act("leave_camp");
         var before=p.saved;
         assertEquals(400,call("POST","actions/",p.token,Map.of("command","finish_pack","version",p.saved.get("version"))).status());
         assertEquals(before,call("GET","state/",p.token,null).data());
@@ -214,6 +214,37 @@ class MvpApiTest {
         var cleared=MvpRules.transition(bed,"remove_item","sleeping_bag",Map.of());
         assertTrue(MvpRules.grid(MvpRules.transition(cleared,"remove_item","tent",Map.of()),"field").isEmpty());
     }
+    @Test void leavingCampClearsAllEquipmentAndStartsReturnPackingInOneTransition() {
+        var s=MvpRules.initialState();s.put("phase","free");s.put("camp_day",1);s.put("stamina",80);
+        var cargo=new LinkedHashMap<String,Object>();
+        for(String id:List.of("tent","sleeping_bag","table","stove","lantern","meal"))cargo.put(id,Map.of("x",0,"y",0));
+        s.put("cargo",cargo);
+        var field=new LinkedHashMap<String,Object>();
+        for(String id:List.of("tent","sleeping_bag","table","stove","lantern"))field.put(id,Map.of("x",2.0,"y",id.equals("stove")?.9:0.0,"z",2.0));
+        s.put("field",field);
+        int cost=5*(MvpRules.suitable(s)?1:3);
+        var returned=MvpRules.transition(s,"leave_camp","",Map.of());
+        assertEquals("return_pack",returned.get("phase"));assertEquals(true,returned.get("pack_started"));
+        assertEquals(45000,returned.get("pack_remaining_ms"));assertEquals(80-cost,returned.get("stamina"));
+        assertTrue(MvpRules.grid(returned,"field").isEmpty());assertTrue(MvpRules.grid(returned,"cargo").isEmpty());
+        assertEquals(new ArrayList<>(cargo.keySet()),returned.get("return_candidates"));
+        assertEquals(5,MvpRules.grid(s,"field").size()); // 요청 전 스냅샷은 보존한다.
+        assertThrows(IllegalArgumentException.class,()->MvpRules.transition(returned,"leave_camp","",Map.of()));
+        var elapsed=MvpRules.transition(returned,"tick","",Map.of("elapsed_ms",1000));
+        assertEquals(44000,elapsed.get("pack_remaining_ms"));assertEquals(80-cost,elapsed.get("stamina"));
+    }
+    @Test void olderTeardownAndUnstartedPackingResumeWithoutIntermediateButtons() {
+        var s=MvpRules.initialState();s.put("phase","teardown");s.put("camp_day",1);s.put("stamina",0);
+        s.put("cargo",new LinkedHashMap<>(Map.of("tent",Map.of(),"sleeping_bag",Map.of())));
+        s.put("field",new LinkedHashMap<>(Map.of("tent",Map.of(),"sleeping_bag",Map.of())));
+        var returned=MvpRules.transition(s,"tick","",Map.of("elapsed_ms",1000));
+        assertEquals("return_pack",returned.get("phase"));assertEquals(true,returned.get("pack_started"));
+        assertEquals(45000,returned.get("pack_remaining_ms"));assertEquals(0,returned.get("stamina"));
+        assertTrue(MvpRules.grid(returned,"field").isEmpty());
+        returned.put("pack_started",false);
+        var resumed=MvpRules.transition(returned,"tick","",Map.of("elapsed_ms",1000));
+        assertEquals(true,resumed.get("pack_started"));assertEquals(45000,resumed.get("pack_remaining_ms"));
+    }
     @Test void completeTripConsumesFoodMailsOnlyUnpackedReturnGearAndPersists()throws Exception {
         var p=new Player();p.prepare(true);p.place("tent",0,0,false);p.place("stove",3,0,false);p.place("chair",3,1,false);p.place("meal",5,4,false);
         p.expire();assertEquals("setup",p.s().get("phase"));
@@ -221,8 +252,8 @@ class MvpApiTest {
         p.act("cook_begin");for(int i=0;i<3;i++)p.act("cook");assertEquals("meal_ready",p.s().get("phase"));
         p.act("eat");assertEquals(false,p.s().get("meal_owned"));assertFalse(((Map<?,?>)p.s().get("cargo")).containsKey("meal"));
         p.act("rest");p.act("sleep");assertEquals(1,p.s().get("camp_day"));p.act("leave_camp");
-        for(String id:List.of("chair","stove","tent"))p.act("take_down",id);
-        p.act("teardown_done");p.act("start_pack");p.place("tent",0,0,false);p.place("stove",3,0,false);p.expire();
+        assertEquals("return_pack",p.s().get("phase"));assertTrue(((Map<?,?>)p.s().get("field")).isEmpty());
+        p.place("tent",0,0,false);p.place("stove",3,0,false);p.expire();
         assertEquals("settlement",p.s().get("phase"));assertEquals(List.of("chair"),p.s().get("parcel_box"));
         assertEquals(List.of("tent","stove","sleeping_bag"),p.s().get("owned"));assertEquals(110,p.s().get("money"));
         p.act("next_week");assertEquals(2,p.s().get("week"));assertEquals("male",p.s().get("character_id"));
@@ -240,7 +271,7 @@ class MvpApiTest {
     }
     @Test void returnParcelsNeverRemoveItemsLeftAtHome()throws Exception {
         var p=new Player();p.prepare(false);p.place("tent",0,0,false);p.place("stove",3,0,false);p.expire();
-        p.act("setup_done");p.act("sleep");p.act("leave_camp");p.act("teardown_done");p.act("start_pack");p.expire();
+        p.act("setup_done");p.act("sleep");p.act("leave_camp");p.expire();
         assertEquals(List.of("chair","sleeping_bag"),p.s().get("owned"));assertEquals(List.of("tent","stove"),p.s().get("parcel_box"));
     }
     @Test void starterGearIsFreeAndPackedRainwearFollowsDailyWeather()throws Exception {
@@ -271,7 +302,7 @@ class MvpApiTest {
         source.put("stamina",1);source.put("camp_elapsed_ms",8000);
         source=MvpRules.transition(source,"tick","",Map.of("elapsed_ms",2000));assertEquals("sleep_required",source.get("phase"));
         source=MvpRules.transition(source,"sleep","",Map.of());source.put("stamina",0);
-        source=MvpRules.transition(source,"tick","",Map.of("elapsed_ms",1000));assertEquals("teardown",source.get("phase"));
+        source=MvpRules.transition(source,"tick","",Map.of("elapsed_ms",1000));assertEquals("return_pack",source.get("phase"));
     }
     @Test void fieldPlacementSupportsGroundAndTableButRejectsFloatingAndUnsupportedRemoval() {
         var s=MvpRules.initialState();s.put("phase","setup");s.put("place","lake");

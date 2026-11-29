@@ -79,7 +79,6 @@ func run() -> void:
 	await act("buy_meal")
 	await act("set_clothes","rain")
 	await act("prepare_done")
-	await act("start_pack")
 	for row in [["tent",0,0],["table",0,2],["stove",3,0],["chair",3,1],["lantern",5,0],["rainwear",5,3],["meal",5,4]]:
 		await act("place_item",row[0],{"x":row[1],"y":row[2],"rotated":false})
 	await act("finish_pack")
@@ -129,9 +128,6 @@ func run() -> void:
 	await act("sleep")
 	require(int(game.state.camp_day)==1,"일요일 진입")
 	await act("leave_camp")
-	for id in ["stove","lantern","chair","tent","table"]: await act("take_down",id)
-	await act("teardown_done")
-	await act("start_pack")
 	for row in [["tent",0,0],["table",0,2],["stove",3,0],["lantern",5,0],["rainwear",5,3]]:
 		await act("place_item",row[0],{"x":row[1],"y":row[2],"rotated":false})
 	await act("finish_pack","",{"confirm_mail":true})
