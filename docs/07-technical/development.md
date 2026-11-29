@@ -1,6 +1,6 @@
 # 개발 환경과 실행
 
-- 상태: 로컬 프로토타입 구성, Android 환경 미완료
+- 상태: 로컬 프로토타입·Android 웹 연결형 APK 빌드 구성, Godot Android 내보내기는 미완료
 - 담당: AI, 기획자 검토
 - 관련 문서: [기술 설계](README.md), [프로토타입 명세](prototype.md)
 - 변경일: 2026-11-26
@@ -22,7 +22,7 @@
 | Caddy | Docker 이미지 2.10.2-alpine |
 | Docker / Compose 검증 버전 | 28.3.2 / 2.38.2 |
 
-Android 도구는 아직 설치하지 않았다. 다음 구성을 초기 기준으로 기록한다: OpenJDK 17, SDK Platform 35, Build-Tools 35.0.1, NDK 28.1.13356709, CMake 3.10.2.4988404. JDK 패치·Command-line Tools·Platform-Tools의 정확한 버전은 Android 구성 시 추가 고정한다. 현재 APK/AAB 빌드 환경은 미완성이다. 기존 JDK 24는 Android 기준으로 채택하지 않았다.
+2026-11-29 웹 연결형 APK용 JDK 17.0.21.1+2, SDK Platform 35, Build-tools 35.0.1, Command-line tools 19.0, Platform-tools 37.0.3, Gradle 8.11.1을 `.tools/android`에 설치했다. `bash tools/build-android.sh`로 빌드한다. 자세한 버전·설치·검증은 [Android 설치 앱](android.md#웹-연결형-설치-앱--d204-2026-11-29)을 참고한다. Godot 네이티브 Android 내보내기는 미구성이며, 그 경로의 초기 NDK 28.1.13356709·CMake 3.10.2.4988404는 아직 설치하지 않았다. 기존 JDK 24는 Android 기준으로 채택하지 않았다.
 
 ## 처음 설치
 
@@ -57,7 +57,7 @@ bash tools/dev.sh web
 
 2026-11-26에 기존 Java API 통합 테스트 8개와 계정 통합 4개·JWT 서명 검증 1개, 총 13개를 실제 PostgreSQL의 분리된 테스트 DB에서 통과했다. 두 요리의 주간 완주·재조회, 보너스 별, 잘못된 단계·토큰·본문, 선행 조건, 동시 요청의 200/409 분리, 기존 Django 형식 데이터 호환을 확인한다. 테스트는 `compose.test.yaml`을 사용하며 실제 로컬 진행 DB를 지우지 않는다.
 기존 로컬 DB는 전환 전 `builds/backups/before-java.dump`에 백업했다. Django에서 발급한 비교용 토큰으로 Java에서 조회해 진행·버전의 완전 일치를 확인했다. Flyway 이력은 `cp_migrations` 스키마, 기존 게임 데이터는 `public.prototype_prototypesession`에 보존한다.
-Codex 리모트 미리보기의 319×1163 화면에서도 검은 레터박스 없이 UI가 표시되는 것을 확인했다. 고정 비율 축소를 끄고 실제 뷰포트에 맞추며 좁은 화면에서 텍스트·버튼을 줄바꿈한다. 화면·입력 확인과 자동 테스트를 구분한다. Android 빌드·실기기, 15분 플레이 시간, 장시간 성능·재미는 미검증이다. AWS 배포·3개 세션 저장·재시작 유지·백업 복원과 SSH 경유 응답 시간은 [서버 검증 기록](../../server/README.md#확인한-결과와-한계)을 참고한다.
+Codex 리모트 미리보기의 319×1163 화면에서도 검은 레터박스 없이 UI가 표시되는 것을 확인했다. 고정 비율 축소를 끄고 실제 뷰포트에 맞추며 좁은 화면에서 텍스트·버튼을 줄바꿈한다. 화면·입력 확인과 자동 테스트를 구분한다. Godot 네이티브 Android 빌드·Android 실기기, 15분 플레이 시간, 장시간 성능·재미는 미검증이다. AWS 배포·3개 세션 저장·재시작 유지·백업 복원과 SSH 경유 응답 시간은 [서버 검증 기록](../../server/README.md#확인한-결과와-한계)을 참고한다.
 
 ## 공식 참고
 
