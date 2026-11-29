@@ -187,7 +187,6 @@ func _process(delta: float) -> void:
 				var use_key := Input.is_action_just_pressed("ui_accept")
 				if use_key and (focused == self or focused == null) and mvp_screen != null and mvp_screen.viewing_scenery: _seat_nearest()
 			actor.advance(delta)
-			if actor.mode in ["approach_install","return_home"]: camp_world.keep_actor_visible(actor.position,delta)
 		queue_redraw()
 		return
 	var previous := camper_position
@@ -431,16 +430,16 @@ func _render() -> void:
 			work_screen.reload_requested.connect(_load_state)
 			work_screen.office_action_requested.connect(func(command: String,choice: String,extra: Dictionary):
 				var payload:=extra.duplicate()
-				if command == "office_pause":
+				if command in ["office_pause", "office_stamp"]:
 					payload["elapsed_ms"] = int(office_elapsed * 1000)
-					office_elapsed = 0
+					if command == "office_pause": office_elapsed = 0
 				payload.merge({"command":command,"choice":choice,"version":version},true)
 				_send("actions/",payload))
 			work_screen.account_requested.connect(func():
 				if OS.has_feature("web"):
 					JavaScriptBridge.eval("window.location.assign('/?account=1')"))
 			add_child(work_screen)
-		work_screen.apply_state(state, busy, message, progress_check_required)
+		work_screen.apply_state(state, busy and (not heartbeat_request or not queued_action.is_empty()), message, progress_check_required)
 		return
 	if work_screen != null:
 		remove_child(work_screen)
@@ -560,8 +559,9 @@ func _load_state() -> void:
 
 func _send(endpoint: String, body: Variant = null) -> void:
 	if busy:
-		if heartbeat_request and body is Dictionary and body.get("command", "") != "tick":
+		if heartbeat_request and queued_action.is_empty() and body is Dictionary and body.get("command", "") != "tick":
 			queued_action = {"endpoint":endpoint, "body":body}
+			if work_screen != null: _render()
 		return
 	busy = true
 	heartbeat_request = body is Dictionary and body.get("command", "") == "tick"

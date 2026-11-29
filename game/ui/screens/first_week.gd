@@ -31,6 +31,8 @@ var snapshot: Dictionary = {}
 var outcome := ""
 var pending := false
 var office_button: Button
+var warehouse_screen: Control
+var warehouse_buttons: Dictionary = {}
 var office_screen
 var mailbox_button: Button
 var mailbox_dialog: AcceptDialog
@@ -135,6 +137,21 @@ func _ready() -> void:
 		if not pending: office_action_requested.emit("office_start","",{}))
 	column.add_child(office_button)
 	column.move_child(office_button,work_button.get_index())
+	var warehouse_choices := HBoxContainer.new()
+	warehouse_choices.add_theme_constant_override("separation", 8)
+	column.add_child(warehouse_choices)
+	column.move_child(warehouse_choices, office_button.get_index() + 1)
+	for kind in ["stamp", "sort"]:
+		var choice: Button = Action.instantiate()
+		choice.text = "도장 찍기 업무 시작" if kind == "stamp" else "박스 정리 업무 시작"
+		choice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		choice.size_flags_horizontal = SIZE_EXPAND_FILL
+		choice.add_theme_font_size_override("font_size", 17)
+		choice.set_meta("compact_ui_font", 17)
+		choice.pressed.connect(func():
+			if not pending: office_action_requested.emit("office_start", kind, {}))
+		warehouse_choices.add_child(choice)
+		warehouse_buttons[kind] = choice
 	work_button.theme_type_variation=""
 	reload_button = Action.instantiate()
 	reload_button.text = "저장 상태 다시 확인"
@@ -167,6 +184,12 @@ func _ready() -> void:
 	office_screen.visible=false
 	office_screen.action_requested.connect(func(command,choice,extra): office_action_requested.emit(command,choice,extra))
 	office_screen.reload_requested.connect(func(): reload_requested.emit())
+	warehouse_screen = preload("res://ui/screens/warehouse_work.gd").new()
+	warehouse_screen.z_index = 30
+	add_child(warehouse_screen)
+	warehouse_screen.hide()
+	warehouse_screen.action_requested.connect(func(command, choice, extra): office_action_requested.emit(command, choice, extra))
+	warehouse_screen.reload_requested.connect(func(): reload_requested.emit())
 	resized.connect(fit)
 	dock.minimum_size_changed.connect(func(): fit.call_deferred())
 	fit()
@@ -181,7 +204,9 @@ func apply_state(value: Dictionary, saving: bool, message: String, check_require
 	week_label.text = "%d주 · %s요일" % [int(value.get("week", 1)), day]
 	money_chip.get_node("Value").text = "%d원" % int(value.get("money", 0))
 	stamina_chip.get_node("Value").text = "%d/100" % int(value.get("stamina", 0))
-	guide.text = "시작한 서류 검토를 이어서 할 수 있어요." if value.has("office_task") else "20초 동안 서류를 검토해 캠핑 비용을 모아요."
+	var task: Dictionary = value.get("office_task", {})
+	var kind: String = task.get("mode", "document")
+	guide.text = "시작한 업무를 이어서 할 수 있어요." if not task.is_empty() else "20초 동안 일하고 캠핑 비용을 모아요."
 	result_label.text = outcome
 	result_label.visible = not outcome.is_empty()
 	notice.visible = saving or check_required
@@ -189,18 +214,30 @@ func apply_state(value: Dictionary, saving: bool, message: String, check_require
 	notice.message = message
 	work_button.disabled = pending or value.has("office_task")
 	work_button.text = "저장 중…" if saving else "간단 업무로 마치기  →"
-	office_button.disabled=pending
-	office_button.text="서류 검토 이어하기" if value.has("office_task") else "서류 검토 업무 시작"
-	var was_open: bool=office_screen.visible
-	office_screen.visible=bool(value.get("office_task",{}).get("active",false))
-	for button in [work_button,office_button,reload_button,account_button,mailbox_button]:
-		button.focus_mode=Control.FOCUS_NONE if office_screen.visible else Control.FOCUS_ALL
-	if office_screen.visible:
+	office_button.disabled = pending or (not task.is_empty() and kind != "document")
+	office_button.text = "서류 검토 이어하기" if not task.is_empty() and kind == "document" else "서류 검토 업무 시작"
+	for key in warehouse_buttons:
+		var button: Button = warehouse_buttons[key]
+		button.disabled = pending or (not task.is_empty() and kind != key)
+		var name := "도장 찍기" if key == "stamp" else "박스 정리"
+		button.text = name + (" 이어하기" if not task.is_empty() and kind == key else " 업무 시작")
+	var was_open: bool = office_screen.visible or warehouse_screen.visible
+	var active: bool = task.get("active", false)
+	office_screen.visible = active and kind == "document"
+	warehouse_screen.visible = active and kind != "document"
+	for button in [work_button,office_button,reload_button,account_button,mailbox_button] + warehouse_buttons.values():
+		button.focus_mode = Control.FOCUS_NONE if active else Control.FOCUS_ALL
+	if active:
 		mailbox_dialog.hide()
-		office_screen.apply_state(value,saving,message,check_required)
-		if not was_open: office_screen.focus_action.call_deferred()
+		if office_screen.visible:
+			office_screen.apply_state(value,saving,message,check_required)
+			if not was_open: office_screen.focus_action.call_deferred()
+		else:
+			warehouse_screen.apply_state(value,saving,message,check_required)
+			if not was_open: warehouse_screen.focus_action.call_deferred()
 	elif was_open:
-		office_button.grab_focus.call_deferred()
+		var resume: Button = warehouse_buttons.get(kind, office_button)
+		resume.grab_focus.call_deferred()
 	reload_button.visible = check_required
 	reload_button.disabled = saving
 	account_button.disabled = saving
@@ -211,7 +248,7 @@ func refresh_mailbox() -> void:
 	var parcels: Array = snapshot.get("parcel_box", [])
 	var fee := int(snapshot.get("parcel_fee", 5))
 	mailbox_button.text = "집 택배함 · %d개" % parcels.size()
-	mailbox_button.disabled = pending or office_screen.visible
+	mailbox_button.disabled = pending or office_screen.visible or warehouse_screen.visible
 	for child in mailbox_items.get_children():
 		mailbox_items.remove_child(child)
 		child.queue_free()
@@ -224,7 +261,7 @@ func refresh_mailbox() -> void:
 		var claim: Button = Action.instantiate()
 		claim.text = "%s 받기 · %d원" % [item_name, fee]
 		claim.disabled = mailbox_button.disabled or int(snapshot.get("money", 0)) < fee
-		claim.focus_mode = Control.FOCUS_NONE if office_screen.visible else Control.FOCUS_ALL
+		claim.focus_mode = Control.FOCUS_NONE if office_screen.visible or warehouse_screen.visible else Control.FOCUS_ALL
 		claim.pressed.connect(func(): office_action_requested.emit("claim_parcel", id, {}))
 		mailbox_items.add_child(claim)
 	if not parcels.is_empty() and int(snapshot.get("money", 0)) < fee:
@@ -232,11 +269,14 @@ func refresh_mailbox() -> void:
 
 func focus_initial() -> void:
 	if office_screen.visible: office_screen.focus_action()
+	elif warehouse_screen.visible: warehouse_screen.focus_action()
 	else: work_button.grab_focus()
 
 func show_result(before: Dictionary, after: Dictionary) -> void:
 	office_screen.visible=false
+	warehouse_screen.hide()
 	office_button.disabled=true
+	for button in warehouse_buttons.values(): button.disabled = true
 	var day: String = ["월", "화", "수", "목", "금"][clampi(int(before.get("day", 0)), 0, 4)]
 	var earned := int(after.get("money", 0)) - int(before.get("money", 0))
 	var spent := int(before.get("stamina", 0)) - int(after.get("stamina", 0))

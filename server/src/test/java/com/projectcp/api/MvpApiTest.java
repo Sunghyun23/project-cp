@@ -309,6 +309,22 @@ class MvpApiTest {
         assertEquals("rain",packed.s().get("outfit"));
         packed.act("sleep");assertEquals("basic",packed.s().get("outfit"));
     }
+    @Test void weekendClockStartsAtOneAndPausesDuringPlacement() throws Exception {
+        var camper = new Player();
+        camper.prepare(false);
+        camper.expire();
+        assertEquals("setup", camper.s().get("phase"));
+        assertEquals(780, camper.s().get("camp_minute"));
+        for (int i = 0; i < 3; i++) camper.act("tick", "", Map.of("elapsed_ms", 2000));
+        assertEquals(780, camper.s().get("camp_minute"));
+
+        camper.act("setup_done");
+        camper.act("tick", "", Map.of("elapsed_ms", 2000));
+        assertEquals(780, camper.s().get("camp_minute"));
+        camper.act("tick", "", Map.of("elapsed_ms", 1000));
+        assertEquals(781, camper.s().get("camp_minute"));
+    }
+
     @Test void forecastClothingPenaltyAndDailyWeatherAreConnected()throws Exception {
         var basic=new Player();basic.prepare(false);basic.expire();
         var rain=new Player();rain.prepare(false);rain.expire();

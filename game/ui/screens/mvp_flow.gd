@@ -35,6 +35,7 @@ var forecast_button: Button
 var scenery_toggle: Button
 var clothes_menu: PopupMenu
 var details_dialog: AcceptDialog
+var details_scroll: ScrollContainer
 var details: VBoxContainer
 var details_mode := ""
 var settlement_shown := false
@@ -147,7 +148,7 @@ func _ready() -> void:
 	details_dialog.theme = preload("res://ui/theme/camping.tres")
 	details_dialog.ok_button_text = "닫기"
 	add_child(details_dialog)
-	var details_scroll := ScrollContainer.new()
+	details_scroll = ScrollContainer.new()
 	details_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	details_scroll.custom_minimum_size = Vector2(260, 180)
 	details_dialog.add_child(details_scroll)
@@ -715,14 +716,40 @@ func render_details() -> void:
 		if child is Button: action_buttons.erase(child)
 		details.remove_child(child)
 		child.queue_free()
+	var settling := details_mode == "settlement"
+	details_scroll.custom_minimum_size.y = 218 if settling else 180
+	if settling:
+		details_dialog.add_theme_stylebox_override("panel", Surfaces.panel(Surfaces.WOOD_DOCK, Vector4(14, 16, 14, 10)))
+		var frame := StyleBoxFlat.new()
+		frame.bg_color = Color("3a2d21")
+		frame.border_color = Color("a17a52")
+		frame.set_border_width_all(2)
+		frame.set_corner_radius_all(7)
+		frame.expand_margin_top = 32
+		details_dialog.add_theme_stylebox_override("embedded_border", frame)
+		details_dialog.add_theme_stylebox_override("embedded_unfocused_border", frame)
+		details_dialog.get_ok_button().custom_minimum_size = Vector2(96, 45)
+	else:
+		for style in ["panel", "embedded_border", "embedded_unfocused_border"]:
+			details_dialog.remove_theme_stylebox_override(style)
+		details_dialog.get_ok_button().custom_minimum_size = Vector2.ZERO
 	if details_mode == "settlement":
 		details_dialog.title = "이번 주 정산"
 		details_dialog.add_theme_color_override("title_color", Color.WHITE)
 		var metrics := HBoxContainer.new()
+		metrics.add_theme_constant_override("separation", 6)
 		details.add_child(metrics)
 		for metric in [["↑ 수입", "+%d원" % int(state.week_income)], ["↓ 지출", "−%d원" % int(state.week_spent)], ["● 잔액", "%d원" % int(state.money)]]:
 			var value := label(metric[0] + "\n" + metric[1])
 			value.add_theme_color_override("font_color", Color.WHITE)
+			value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			value.custom_minimum_size.y = 70
+			var tile := StyleBoxFlat.new()
+			tile.bg_color = Color("2f4336") if metric[0] == "● 잔액" else Color("31251c")
+			tile.border_color = Color("94734f")
+			tile.set_border_width_all(1)
+			tile.set_corner_radius_all(5)
+			value.add_theme_stylebox_override("normal", tile)
 			value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			metrics.add_child(value)

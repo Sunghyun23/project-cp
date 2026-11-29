@@ -2,6 +2,7 @@ extends SubViewportContainer
 const Terrain=preload("res://ui/components/terrain_mask.gd")
 signal view_changed
 var image_focus := Vector2.ZERO
+var placement_crop := false
 var art_site_key := ""
 var pan_pointer := -2
 var pan_last := Vector2.ZERO
@@ -293,9 +294,13 @@ func configure(value: Dictionary, id: String = "", point: Vector3 = Vector3(4,0,
 	camera.h_offset = camera.size*(.5-float(view.center[0]))
 	camera.v_offset = camera.size*size.y/maxf(1,size.x)*(minf(float(view.center[1]),.60)-.5)
 	if view.has("art_projection"):
-		if art_site_key!=str(site.id):
-			art_site_key=str(site.id)
-			image_focus=Vector2(view.art_projection.focus_px[0],view.art_projection.focus_px[1])
+		var editing: bool = state.get("phase") == "setup"
+		if art_site_key != str(site.id) or editing != placement_crop:
+			art_site_key = str(site.id)
+			placement_crop = editing
+			image_focus = Vector2(view.art_projection.focus_px[0], view.art_projection.focus_px[1])
+			if editing:
+				image_focus.y = float(view.art_projection.canvas_px[1]) * (.68 if size.x < 600 else .65)
 		align_art_camera()
 	var dimensions_key := JSON.stringify(site)
 	if grid_key != dimensions_key:
@@ -759,7 +764,7 @@ func image_to_world(at: Vector2) -> Vector2:
 func background_source_rect() -> Rect2:
 	var info: Dictionary=site.view.art_projection
 	var canvas := Vector2(info.canvas_px[0],info.canvas_px[1])
-	var zoom := 1.25 if size.x<600 else 1.0
+	var zoom := (1.75 if size.x < 600 else 1.5) if placement_crop else (1.25 if size.x < 600 else 1.0)
 	var scale_factor := maxf(size.x/canvas.x,size.y/canvas.y)*zoom
 	var visible := size/maxf(.001,scale_factor)
 	image_focus=image_focus.clamp(visible/2,canvas-visible/2)

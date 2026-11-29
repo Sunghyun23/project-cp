@@ -20,7 +20,10 @@ final class DocumentWork {
     static void tick(Map<String,Object> state,int elapsed) {
         if(state.get("office_task") instanceof Map<?,?>) {
             var task=task(state);
-            if(Boolean.TRUE.equals(task.get("active")))task.put("remaining_ms",Math.max(0,remaining(task)-elapsed));
+            if (Boolean.TRUE.equals(task.get("active"))) {
+                task.put("remaining_ms", Math.max(0, remaining(task)-elapsed));
+                WarehouseWork.tick(task);
+            }
         }
     }
 
@@ -51,13 +54,19 @@ final class DocumentWork {
         }
         return Map.of("id","W"+week+"-D"+day+"-"+index,"order",original,"invoice",submitted);
     }
-    static void start(Map<String,Object> state) {
-        if(!state.containsKey("office_task"))state.put("office_task",new LinkedHashMap<>(Map.of(
+    static void start(Map<String,Object> state, String kind) {
+        MvpRules.need(Set.of("document", WarehouseWork.STAMP, WarehouseWork.SORT).contains(kind), "업무를 선택해 주세요.");
+        if (!state.containsKey("office_task")) {
+            state.put("office_task",new LinkedHashMap<>(Map.of(
             "week",state.get("week"),"day",state.get("day"),"index",0,"mistakes",0,"earned",0,"remaining_ms",SHIFT_MS,"active",true,"case_seed",ThreadLocalRandom.current().nextLong(),"feedback","거래처·금액·납기일을 대조해 주세요.")));
-        task(state).put("active",true);
+            WarehouseWork.initialize(task(state), kind);
+        }
+        var task = task(state);
+        MvpRules.need(kind.equals(WarehouseWork.mode(task)), "시작한 업무를 먼저 마쳐 주세요.");
+        task.put("active",true);
     }
     @SuppressWarnings("unchecked") static void review(Map<String,Object> state,String choice,Map<String,Object> body) {
-        var task=task(state);MvpRules.need(Boolean.TRUE.equals(task.get("active")),"서류 업무를 다시 열어 주세요.");
+        var task=task(state);MvpRules.need("document".equals(WarehouseWork.mode(task)) && Boolean.TRUE.equals(task.get("active")),"서류 업무를 다시 열어 주세요.");
         int index=MvpRules.n(task,"index");MvpRules.need(remaining(task)>0,"업무 시간이 끝났어요. 퇴근해 주세요.");
         var paper=document(state,index);
         MvpRules.need(Objects.equals(body.get("case_id"),paper.get("id")),"현재 서류를 다시 확인해 주세요.");
@@ -83,7 +92,11 @@ final class DocumentWork {
         var result=new LinkedHashMap<>(state);int index=MvpRules.n(task(state),"index");
         result.put("office_remaining_ms",remaining(task(state)));
         result.put("office_pay",pay(task(state)));
-        if(remaining(task(state))>0)result.put("office_case",document(state,index));
+        if ("document".equals(WarehouseWork.mode(task(state)))) {
+            if (remaining(task(state)) > 0) result.put("office_case", document(state,index));
+        } else {
+            WarehouseWork.enrich(result, task(state));
+        }
         return result;
     }
 }

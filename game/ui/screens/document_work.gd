@@ -20,6 +20,8 @@ var reload_button: Button
 var invoice
 var fields: Array[Control]=[]
 var invoice_fields: Dictionary = {}
+var sheet_captions: Array[Label] = []
+var sheet_titles: Array[Label] = []
 var marking_style: StyleBoxFlat
 var scroll: ScrollContainer
 var stamp_mark: Label
@@ -64,15 +66,17 @@ func _ready() -> void:
 	stamp_sound.stream = preload("res://assets/audio/office-stamp.wav")
 	stamp_sound.volume_db = -16
 	add_child(stamp_sound)
-	stamp_mark = text("", 48, Color("a4312e"))
+	stamp_mark = text("", 28, Color("a4312e"))
 	stamp_mark.add_theme_color_override("font_outline_color", Color("fff4d3"))
-	stamp_mark.add_theme_constant_override("outline_size", 9)
+	stamp_mark.add_theme_constant_override("outline_size", 2)
 	var seal := StyleBoxFlat.new()
 	seal.bg_color = Color("fff1d9e8")
 	seal.border_color = Color("aa3934")
 	seal.set_border_width_all(4)
 	seal.set_corner_radius_all(7)
 	stamp_mark.add_theme_stylebox_override("normal", seal)
+	stamp_mark.autowrap_mode = TextServer.AUTOWRAP_OFF
+	stamp_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	stamp_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stamp_mark.z_index = 1
 	stamp_mark.hide()
@@ -84,10 +88,13 @@ func make_stamp(caption: String, decision: String, color: String) -> Button:
 	var style:=StyleBoxFlat.new();style.bg_color=Color(color);style.border_color=Color("d8c89f")
 	style.set_border_width_all(3);style.content_margin_left=8;style.content_margin_right=8
 	node.add_theme_stylebox_override("normal",style)
-	for variant in ["pressed", "hover_pressed", "disabled"]:
+	for variant in ["pressed", "hover", "hover_pressed", "disabled"]:
 		var stamp_style := style.duplicate() as StyleBoxFlat
-		stamp_style.bg_color = style.bg_color.darkened(.18)
+		stamp_style.bg_color = style.bg_color.lightened(.07) if variant == "hover" else style.bg_color.darkened(.18)
 		node.add_theme_stylebox_override(variant, stamp_style)
+	var focus := style.duplicate() as StyleBoxFlat
+	focus.draw_center = false
+	node.add_theme_stylebox_override("focus", focus)
 	node.add_theme_font_size_override("font_size",24)
 	node.add_theme_color_override("font_color",Color("fff5d9"))
 	for variant in ["font_focus_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_disabled_color"]:
@@ -104,43 +111,42 @@ func sheet(heading: String, value: Dictionary, draggable: bool) -> PanelContaine
 	style.content_margin_left=10;style.content_margin_right=10;style.content_margin_top=5;style.content_margin_bottom=5
 	paper.add_theme_stylebox_override("panel",style)
 	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",0);paper.add_child(column)
-	column.add_child(text(heading,19,Color("304c45")))
+	var heading_label := text(heading, 21, Color("304c45"))
+	sheet_titles.append(heading_label)
+	column.add_child(heading_label)
 	paper.tooltip_text="전표 "+current_case+(" · 아래 도장으로 끌어 놓기" if draggable else " · 대조 기준")
 	column.add_child(HSeparator.new())
 	for key in ["supplier","amount","due"]:
 		var entry := VBoxContainer.new()
-		entry.size_flags_vertical = SIZE_EXPAND_FILL
 		entry.alignment = BoxContainer.ALIGNMENT_CENTER
-		entry.add_theme_constant_override("separation", 0)
 		entry.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.add_child(entry)
-		var caption: String={"supplier":"거래처","amount":"금액","due":"납기일"}[key]
-		entry.add_child(text(caption,15,Color("67583f")))
-		var rendered: String=str(value.get(key,""))
-		if key=="amount": rendered+="원"
-		if key=="due": rendered+="일"
+		var caption: String = {"supplier":"거래처", "amount":"금액", "due":"납기일"}[key]
+		var caption_label := text(caption, 18, Color("67583f"))
+		sheet_captions.append(caption_label)
+		entry.add_child(caption_label)
+		var rendered: String = str(value.get(key, "")) if key == "supplier" else str(int(value.get(key, 0))) + ("원" if key == "amount" else "일")
+		var field := text(rendered, 20, Color("26332b"))
+		field.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		entry.add_child(field)
+		fields.append(field)
 		if draggable:
 			var marker := Button.new()
-			marker.text = rendered
-			marker.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			marker.size_flags_vertical = SIZE_EXPAND_FILL
+			marker.custom_minimum_size.y = 44
+			marker.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 			marker.tooltip_text = caption + " 보완 요청"
-			var plain := StyleBoxEmpty.new()
-			marker.add_theme_stylebox_override("normal", plain)
-			marker.add_theme_stylebox_override("disabled", plain)
+			marker.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+			marker.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
 			for variant in ["hover", "pressed", "hover_pressed"]:
 				marker.add_theme_stylebox_override(variant, marking_style)
-			for variant in ["font_color", "font_pressed_color", "font_hover_color", "font_disabled_color", "font_focus_color"]:
-				marker.add_theme_color_override(variant, Color("26332b"))
-			marker.add_theme_font_size_override("font_size", 20)
 			marker.pressed.connect(func(): judge("revise", key))
-			entry.add_child(marker)
-			fields.append(marker)
+			marker.add_child(entry)
+			entry.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			column.add_child(marker)
 			invoice_fields[key] = marker
 		else:
-			var field := text(rendered,20,Color("26332b"))
-			field.autowrap_mode = TextServer.AUTOWRAP_OFF
-			entry.add_child(field)
-			fields.append(field)
+			entry.size_flags_vertical = SIZE_EXPAND_FILL
+			column.add_child(entry)
 	return paper
 
 func apply_state(value: Dictionary, saving: bool, message: String, must_check: bool) -> void:
@@ -156,7 +162,7 @@ func apply_state(value: Dictionary, saving: bool, message: String, must_check: b
 	var paper: Dictionary=state.get("office_case",{})
 	var next_id: String=paper.get("id","")
 	if current_case!=next_id or papers.get_child_count()==0:
-		current_case=next_id;fields.clear();invoice_fields.clear()
+		current_case=next_id;fields.clear();invoice_fields.clear();sheet_captions.clear();sheet_titles.clear()
 		for child in papers.get_children(): papers.remove_child(child);child.queue_free()
 		invoice=null
 		if not done and not paper.is_empty():
@@ -188,12 +194,12 @@ func show_stamp(choice: String) -> void:
 	if stamp_tween != null: stamp_tween.kill()
 	var approving := choice == "approve"
 	stamp_mark.text = "결재" if approving else "보완 요청"
-	stamp_mark.add_theme_font_size_override("font_size", mini(46 if approving else 36, maxi(20, int(size.x * .11))))
+	stamp_mark.add_theme_font_size_override("font_size", mini(28, maxi(18, int(size.x * .075))))
 	var ink := Color("a4312e") if approving else Color("31577f")
 	stamp_mark.add_theme_color_override("font_color", ink)
 	var seal: StyleBoxFlat = stamp_mark.get_theme_stylebox("normal")
 	seal.border_color = ink
-	stamp_mark.size = Vector2(minf(200, size.x * .56), 78)
+	stamp_mark.size = Vector2(minf(164, size.x * .52), 54)
 	stamp_mark.position = get_global_transform().affine_inverse() * papers.get_global_rect().get_center() - stamp_mark.size * 0.5
 	stamp_mark.pivot_offset = stamp_mark.size * 0.5
 	stamp_mark.rotation_degrees = -12
@@ -216,6 +222,21 @@ func focus_action() -> void:
 	elif finish_button.visible: finish_button.grab_focus()
 	else: approve.grab_focus()
 
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var touch_press: bool = event is InputEventScreenTouch and event.pressed
+	var emulated_click: bool = event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION
+	if not (touch_press or emulated_click) or not scroll.get_global_rect().has_point(event.position):
+		return
+	for key in invoice_fields:
+		var row: Button = invoice_fields[key]
+		if row.get_global_rect().has_point(event.position):
+			get_viewport().set_input_as_handled()
+			if touch_press and not row.disabled:
+				judge("revise", key)
+			return
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree(): return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -237,7 +258,10 @@ func fit() -> void:
 	feedback.custom_minimum_size.y = 24 if compact else 38
 	approve.custom_minimum_size.y = 48 if compact else 60
 	papers.vertical=false
-	for field in fields: field.add_theme_font_size_override("font_size",18 if compact or size.x<450 else 22 if size.x<700 else 26)
+	for field in fields: field.add_theme_font_size_override("font_size",15 if compact else 22 if size.x<450 else 24 if size.x<700 else 28)
+	for caption in sheet_captions: caption.add_theme_font_size_override("font_size", 11 if compact else 18)
+	for heading in sheet_titles: heading.add_theme_font_size_override("font_size", 14 if compact else 21)
+	for row in invoice_fields.values(): row.custom_minimum_size.y = 34 if compact else 48
 	queue_redraw()
 
 func _draw() -> void:

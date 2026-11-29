@@ -7,6 +7,8 @@ final class MvpRules {
     private MvpRules() {}
     record Item(String name, int price, int[][] cells) {}
     static final int PARCEL_FEE=5;
+    private static final int CAMP_START_MINUTE = 13 * 60;
+    private static final int CAMP_MILLISECONDS_PER_MINUTE = 3000;
     static final List<String> STARTER_GEAR=List.of("tent","stove","chair","sleeping_bag");
     static final Map<String,Integer> UPGRADE_PRICES=Map.of("tent",35,"stove",20,"sleeping_bag",15,"chair",20,"table",30,"lantern",25);
     static final Map<String,Item> ITEMS = new LinkedHashMap<>();
@@ -45,7 +47,7 @@ final class MvpRules {
         if(current.get("packed") instanceof List<?> packed)for(Object id:packed)if(id instanceof String name&&ITEMS.containsKey(name)&&!Set.of("meal","rainwear").contains(name)&&!inventory.contains(name))inventory.add(name);
         s.put("owned",inventory);
         s.put("cargo",new LinkedHashMap<>());s.put("field",new LinkedHashMap<>());
-        s.put("place","");s.put("outfit","basic");s.put("camp_day",0);s.put("camp_minute",960);
+        s.put("place","");s.put("outfit","basic");s.put("camp_day",0);s.put("camp_minute",CAMP_START_MINUTE);
         s.put("pack_remaining_ms",45000);s.put("pack_started",false);s.put("pack_finished",false);
         s.put("packing_result",new ArrayList<>());s.put("parcel_box",new ArrayList<>());
         s.put("meal_owned",false);s.put("cooked",false);s.put("eaten",false);s.put("cooking",0);
@@ -271,7 +273,7 @@ final class MvpRules {
             s.put("parcel_box",parcels);
             s.put("phase","settlement");
         }
-        else {s.put("phase","setup");s.put("camp_day",0);if(!hasRainwear(s))s.put("outfit","basic");applyWeatherOutfit(s);s.put("camp_minute",960);s.put("field",new LinkedHashMap<>());s.put("stamina",Math.max(40,n(s,"stamina")));}
+        else {s.put("phase","setup");s.put("camp_day",0);if(!hasRainwear(s))s.put("outfit","basic");applyWeatherOutfit(s);s.put("camp_minute",CAMP_START_MINUTE);s.put("camp_clock_elapsed_ms",0);s.put("field",new LinkedHashMap<>());s.put("stamina",Math.max(40,n(s,"stamina")));}
     }
     static void beginPacking(Map<String,Object>s,boolean returning) {
         if(returning) {
@@ -299,7 +301,11 @@ final class MvpRules {
             if(n(s,"pack_remaining_ms")==0)finishPacking(s);
         } else if(camping(phase)) {
             int previous=n(s,"camp_elapsed_ms");add(s,"camp_elapsed_ms",elapsed);
-            add(s,"camp_minute",(n(s,"camp_elapsed_ms")/1000)-(previous/1000));
+            if (!phase.equals("setup")) {
+                int clock = ((Number)s.getOrDefault("camp_clock_elapsed_ms",0)).intValue();
+                s.put("camp_clock_elapsed_ms",clock+elapsed);
+                add(s,"camp_minute",(clock+elapsed)/CAMP_MILLISECONDS_PER_MINUTE-clock/CAMP_MILLISECONDS_PER_MINUTE);
+            }
             if(n(s,"camp_elapsed_ms")/10000>previous/10000)spendStamina(s,1);
             if(n(s,"stamina")==0) {
                 s.put("status_note",n(s,"camp_day")==0?"체력이 바닥났어요. 잠을 자고 회복해요.":"체력이 바닥났어요. 장비를 정리하고 돌아가요.");
@@ -315,17 +321,21 @@ final class MvpRules {
         if(phase.equals("character")&&command.equals("select_character")) {
             need(Set.of("male","female").contains(choice),"캐릭터를 선택해 주세요.");s.put("character_id",choice);s.put("phase","work");
         } else if(phase.equals("work")&&command.equals("office_start")) {
-            DocumentWork.start(s);
+            DocumentWork.start(s, choice.isEmpty() ? "document" : choice);
         } else if(phase.equals("work")&&command.equals("office_pause")) {
             if(body.containsKey("elapsed_ms"))DocumentWork.tick(s,integer(body,"elapsed_ms",0,2000));
             DocumentWork.task(s).put("active",false);
         } else if(phase.equals("work")&&command.equals("office_review")) {
             DocumentWork.review(s,choice,body);
+        } else if(phase.equals("work")&&command.equals("office_stamp")) {
+            WarehouseWork.stamp(DocumentWork.task(s), choice, integer(body,"parcel_id",0,11), integer(body,"elapsed_ms",0,2000));
+        } else if(phase.equals("work")&&command.equals("office_sort")) {
+            WarehouseWork.move(DocumentWork.task(s), integer(body,"from",0,20), integer(body,"slot",0,2), integer(body,"to",0,20), choice);
         } else if(phase.equals("work")&&command.equals("office_finish")) {
             need(DocumentWork.remaining(DocumentWork.task(s))==0,"20초 업무 시간이 끝나면 퇴근할 수 있어요.");
             finishWork(s);
         } else if(phase.equals("work")&&command.equals("work")) {
-            need(!s.containsKey("office_task"),"시작한 서류 검토 업무를 먼저 마쳐 주세요.");
+            need(!s.containsKey("office_task"),"시작한 업무를 먼저 마쳐 주세요.");
             finishWork(s);
         } else if(Set.of("work","place","equipment","settlement").contains(phase)&&command.equals("claim_parcel")) {
             need(!phase.equals("work")||!(s.get("office_task") instanceof Map<?,?> office)||!Boolean.TRUE.equals(office.get("active")),"서류 검토를 잠시 닫은 뒤 택배를 받아 주세요.");
@@ -376,7 +386,7 @@ final class MvpRules {
         } else if(phase.equals("cooking")&&command.equals("cook")) {
             add(s,"cooking",1);if(n(s,"cooking")==3){s.put("cooked",true);s.put("phase","meal_ready");}
         } else if(phase.equals("meal_ready")&&command.equals("eat")) {
-            s.put("meal_owned",false);grid(s,"cargo").remove("meal");s.put("eaten",true);if(n(s,"camp_day")==0)s.put("camp_minute",Math.max(1080,n(s,"camp_minute")));s.put("stamina",Math.min(100,n(s,"stamina")+25));s.put("phase","free");
+            s.put("meal_owned",false);grid(s,"cargo").remove("meal");s.put("eaten",true);s.put("stamina",Math.min(100,n(s,"stamina")+25));s.put("phase","free");
         } else if(phase.equals("free")&&command.equals("rest")) {
             need(!Boolean.TRUE.equals(s.get("rested")),"오늘은 충분히 쉬었어요.");s.put("rested",true);s.put("stamina",Math.min(100,n(s,"stamina")+15));add(s,"camp_minute",30);
         } else if(Set.of("free","sleep_required").contains(phase)&&command.equals("sleep")) {

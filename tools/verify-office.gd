@@ -20,12 +20,32 @@ func run() -> void:
 	assert(desk.is_ancestor_of(root.gui_get_focus_owner()))
 	desk.approve.pressed.emit();assert(desk.stamp_mark.visible);assert(sent.back().choice=="approve" and sent.back().extra.case_id=="W1-D0-0")
 	var before_mark := sent.size()
-	desk.invoice_fields.amount.pressed.emit()
+	var amount_row: Rect2 = desk.invoice_fields.amount.get_global_rect()
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.position = amount_row.position + Vector2(amount_row.size.x - 5, 6)
+	tap.pressed = true
+	Input.parse_input_event(tap)
+	await process_frame
+	tap.pressed = false
+	Input.parse_input_event(tap)
 	assert(sent.size()==before_mark+1 and sent.back().choice=="revise" and sent.back().extra.field=="amount")
 	assert(desk.stamp_mark.visible and desk.stamp_mark.text == "보완 요청")
-	assert(desk.stamp_mark.scale.x <= 1.0 and desk.stamp_mark.size.x <= 200)
+	assert(desk.stamp_mark.scale.x <= 1.0 and desk.stamp_mark.size.x <= 164 and desk.stamp_mark.size.y <= 54)
 	var midpoint: Vector2 = desk.stamp_mark.position+desk.stamp_mark.size/2
 	assert(midpoint.is_equal_approx(desk.papers.get_global_rect().get_center()))
+	Input.emulate_mouse_from_touch = true
+	var due_row: Rect2 = desk.invoice_fields.due.get_global_rect()
+	var touch_tap := InputEventScreenTouch.new()
+	touch_tap.position = due_row.position + Vector2(due_row.size.x - 5, 6)
+	touch_tap.pressed = true
+	var before_touch := sent.size()
+	Input.parse_input_event(touch_tap)
+	await process_frame
+	assert(sent.size() == before_touch + 1 and sent.back().extra.field == "due")
+	touch_tap.pressed = false
+	Input.parse_input_event(touch_tap)
+	await process_frame
 	for touch in [false,true]:
 		var before_drag:=sent.size()
 		await drag(desk.invoice.global_position+Vector2(35,30),desk.approve.get_global_rect().get_center(),touch)
@@ -39,7 +59,7 @@ func run() -> void:
 	assert(sent.size()==before_pad+1 and sent.back().choice=="approve")
 	ui.apply_state(state,true,"저장 중",false)
 	var count:=sent.size();desk.judge("approve");assert(sent.size()==count and desk.approve.disabled and not desk.invoice.draggable)
-	for variant in ["pressed", "hover_pressed", "disabled"]:
+	for variant in ["pressed", "hover", "hover_pressed", "disabled"]:
 		var text_color: Color = desk.approve.get_theme_color("font_" + variant + "_color")
 		var background: Color = desk.approve.get_theme_stylebox(variant).bg_color
 		assert((text_color.srgb_to_linear().get_luminance() + .05) / (background.srgb_to_linear().get_luminance() + .05) >= 4.5)
