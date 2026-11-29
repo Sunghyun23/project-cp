@@ -58,7 +58,7 @@ Android 앱은 일반 스마트폰과 폴더블 기기를 지원한다. 일반 �
 
 사용자 요청으로 이름이 `project-cp`인 Android 설치용 테스트 앱을 추가했다. 이번 앱은 기존 공개 웹을 Trusted Web Activity(TWA)로 여는 얇은 앱이며 Godot 네이티브 APK의 API·인증 구현을 대체하는 결정은 아니다. 게임은 기존 웹 빌드와 API를 사용하므로 인터넷 연결이 필요하고, 게임 콘텐츠 업데이트는 웹 배포에 따라간다. 앱 이름·아이콘·접속 주소·서명 변경은 APK 재설치/업데이트가 필요하다.
 
-- 패키지: `io.projectcp.camping`, 버전 `0.1.0`/1, 이름 `project-cp`.
+- 패키지: `io.projectcp.camping`, 버전 `0.1.1`/2, 이름 `project-cp`.
 - 시작 주소: `https://project-cp-3-107-24-136.sslip.io/`. 기존 로그인 화면으로 진입하며 브라우저의 로그인 세션을 사용한다. Google 인증을 임베디드 WebView에서 처리하지 않는다.
 - 지원 브라우저와 사이트 인증이 맞으면 전체 화면으로 실행한다. 브라우저가 TWA를 지원하지 않거나 인증이 실패하면 주소 표시줄이 있는 Custom Tab 등으로 대체될 수 있다. Android 최소 설치 수준 API 23은 게임의 전체 기기 지원 보증이 아니다.
 - 가로·세로를 강제로 고정하지 않고 기존 반응형 웹을 사용한다. 폴더블 실기기 요구와 검증 행렬은 유지한다.
@@ -67,7 +67,7 @@ Android 앱은 일반 스마트폰과 폴더블 기기를 지원한다. 일반 �
 
 ### 빌드와 설치
 
-고정 도구: Temurin JDK `17.0.21.1+2`, Gradle `8.11.1`, Android Gradle Plugin `8.9.2`, SDK Platform `35`, Build-tools `35.0.1`, Command-line tools `19.0`(13114758), Platform-tools `37.0.3`, android-browser-helper `2.6.2`, AndroidX Browser `1.8.0`. 이번 Java/TWA 앱에는 NDK·CMake가 필요 없다. 네이티브 Godot 도구 초안은 [개발 환경](development.md)을 따른다.
+고정 도구: Temurin JDK `17.0.21.1+2`, Gradle `8.11.1`, Android Gradle Plugin `8.10.1`, SDK Platform `36`, Build-tools `35.0.1`, Command-line tools `19.0`(13114758), Platform-tools `37.0.3`, android-browser-helper `2.6.2`, AndroidX Browser `1.9.0`. 이번 Java/TWA 앱에는 NDK·CMake가 필요 없다. 네이티브 Godot 도구 초안은 [개발 환경](development.md)을 따른다.
 
 ```sh
 bash tools/build-android.sh
@@ -77,7 +77,7 @@ bash tools/build-android.sh
 
 JDK/SDK/Gradle은 `.tools/android`에 설치하며 외부 JDK와 SDK는 `JAVA_HOME`·`ANDROID_HOME`으로 지정할 수 있다. Gradle 캐시는 프로젝트 `.tools` 아래에 둔다. 산출물 `builds/android/project-cp.apk`는 로컬 테스트용 debug 서명이며 Play Store 제출용 출시 빌드는 아니다. `project-cp.apk.sha256`과 해당 APK의 `assetlinks.json`도 함께 생성한다. 새 인증서를 사용할 때에는 생성된 연결 문서를 `web/.well-known/assetlinks.json`에 반영하고 웹을 다시 배포한다.
 
-공식 근거: [TWA와 사이트 인증](https://developer.android.com/develop/ui/views/layout/webapps/trusted-web-activities), [Google OAuth의 임베디드 사용자 에이전트 정책](https://developers.google.com/identity/protocols/oauth2/policies), [AGP 8.9 도구 호환표](https://developer.android.com/build/releases/agp-8-9-0-release-notes).
+공식 근거: [TWA와 사이트 인증](https://developer.android.com/develop/ui/views/layout/webapps/trusted-web-activities), [Google OAuth의 임베디드 사용자 에이전트 정책](https://developers.google.com/identity/protocols/oauth2/policies), [AGP 8.10 도구 호환표](https://developer.android.com/build/releases/agp-8-10-0-release-notes).
 
 다운로드 배포 경로는 `/downloads/project-cp.apk`와 `/downloads/project-cp.apk.sha256`이다. 웹 전용 CI 배포 시 마지막 APK를 보존한다. 새 APK는 로컬 Android 빌드 후 웹 배포에 포함한다.
 
@@ -86,3 +86,11 @@ JDK/SDK/Gradle은 `.tools/android`에 설치하며 외부 JDK와 SDK는 `JAVA_HO
 2026-11-29 APK 빌드·서명 검증·패키지/아이콘 포함 검사를 통과했다. Android Lint는 오류 0·경고 9(아이콘 외형·단색 변형, 고정 의존성 버전, 이전 API/백업 속성 안내)다. ADB 연결 기기는 없어 실제 설치는 미실행이다. 실제 기기의 설치, 전체 화면 인증, Google·게스트 로그인, 터치·게임패드, 접기·펼치기와 성능은 별도 실기기 검증 대상이다. 빌드 성공만으로 위 표의 미실행 결과를 통과로 변경하지 않는다.
 
 공개 배포 확인: 웹 릴리스 `20261129T004157Z-09be8feaa166-38801`에서 웹/API/DB 상태 검사를 통과했다. 공개 APK를 다시 내려받아 로컬 빌드와 SHA-256 `8ac77c35acae6c17808cf7f19f2ca20d4d4a91e0d637de0714ee6523d417c811`이 일치함을 확인했고, 공개 Digital Asset Links 문서가 APK 인증서 지문과 일치함을 검사했다. 브라우저가 기기에서 실제 TWA 인증에 성공하는지는 실기기 검증에 남긴다.
+
+## 설치 후 즉시 종료 수정 (2026-11-29)
+
+사용자가 0.1.0 설치 후 아이콘을 누르면 바로 종료한다고 보고했다. 해당 APK의 LauncherActivity 바이트코드는 Browser 1.9에서 추가된 `setLaunchHandlerClientMode`, `setOriginalLaunchUrl`, `setFileHandlingData`를 호출하지만 1.8로 강제 고정해 해당 메서드가 빠졌다. 빌드·Lint·서명 검사로는 이 런타임 바이너리 호환 오류를 잡지 못했다. 기기 로그는 받지 못했으나 배포 APK에서 확정적인 시작 실패 조건을 확인했다.
+
+수정은 Browser 1.9.0, compileSdk 36, AGP 8.10.1이며 최소/대상 SDK는 기존 23/35를 유지했다. 버전 0.1.1(코드 2)과 기존 서명을 사용해 삭제 없이 업데이트 설치할 수 있다. `tools/verify-android-linkage.py`가 시작 코드에서 실제 호출하는 Builder 메서드의 이름·JVM 서명을 검사하며 빌드에 연결했다. 기존 1.8 조합은 누락 3개로 실패하고 수정 조합은 12개 API 검사를 통과했다. 수정 APK 빌드·서명과 Lint 오류 0을 확인했다. Android 9 에뮬레이터 이미지를 준비했으나 호스트 디스크 부족으로 부팅이 차단되어 실제 실행 검증은 미완료다. 사용자 기기 후속 확인과 구분한다.
+
+APK만 교체할 때 `CP_SERVER_HOST=3.107.24.136 bash tools/deploy-android.sh`를 사용한다. 기존 웹과 API를 유지하고 APK SHA-256·서명 연결 문서 일치·배포 잠금을 확인한 뒤 기존 파일 백업과 원자적 교체를 수행한다. 공개 APK를 다시 내려받아 배포본 일치를 별도로 확인한다.

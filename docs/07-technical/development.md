@@ -22,7 +22,7 @@
 | Caddy | Docker 이미지 2.10.2-alpine |
 | Docker / Compose 검증 버전 | 28.3.2 / 2.38.2 |
 
-2026-11-29 웹 연결형 APK용 JDK 17.0.21.1+2, SDK Platform 35, Build-tools 35.0.1, Command-line tools 19.0, Platform-tools 37.0.3, Gradle 8.11.1을 `.tools/android`에 설치했다. `bash tools/build-android.sh`로 빌드한다. 자세한 버전·설치·검증은 [Android 설치 앱](android.md#웹-연결형-설치-앱--d204-2026-11-29)을 참고한다. Godot 네이티브 Android 내보내기는 미구성이며, 그 경로의 초기 NDK 28.1.13356709·CMake 3.10.2.4988404는 아직 설치하지 않았다. 기존 JDK 24는 Android 기준으로 채택하지 않았다.
+2026-11-29 웹 연결형 APK용 JDK 17.0.21.1+2, SDK Platform 36, Build-tools 35.0.1, Command-line tools 19.0, Platform-tools 37.0.3, Gradle 8.11.1을 `.tools/android`에 설치했다. `bash tools/build-android.sh`로 빌드한다. 자세한 버전·설치·검증은 [Android 설치 앱](android.md#웹-연결형-설치-앱--d204-2026-11-29)을 참고한다. Godot 네이티브 Android 내보내기는 미구성이며, 그 경로의 초기 NDK 28.1.13356709·CMake 3.10.2.4988404는 아직 설치하지 않았다. 기존 JDK 24는 Android 기준으로 채택하지 않았다.
 
 ## 처음 설치
 
