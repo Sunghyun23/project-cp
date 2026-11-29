@@ -130,28 +130,18 @@ func _ready() -> void:
 		if not pending:
 			work_requested.emit())
 	column.add_child(work_button)
-	office_button=Action.instantiate()
-	office_button.theme_type_variation="PrimaryButton"
-	office_button.text="서류 검토 업무 시작"
-	office_button.pressed.connect(func():
-		if not pending: office_action_requested.emit("office_start","",{}))
-	column.add_child(office_button)
-	column.move_child(office_button,work_button.get_index())
-	var warehouse_choices := HBoxContainer.new()
-	warehouse_choices.add_theme_constant_override("separation", 8)
-	column.add_child(warehouse_choices)
-	column.move_child(warehouse_choices, office_button.get_index() + 1)
-	for kind in ["stamp", "sort"]:
+	for kind in ["document", "stamp", "sort"]:
 		var choice: Button = Action.instantiate()
-		choice.text = "도장 찍기 업무 시작" if kind == "stamp" else "박스 정리 업무 시작"
-		choice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		choice.size_flags_horizontal = SIZE_EXPAND_FILL
+		choice.theme_type_variation = "PrimaryButton"
 		choice.add_theme_font_size_override("font_size", 17)
 		choice.set_meta("compact_ui_font", 17)
+		var request_kind: String = "" if kind == "document" else kind
 		choice.pressed.connect(func():
-			if not pending: office_action_requested.emit("office_start", kind, {}))
-		warehouse_choices.add_child(choice)
-		warehouse_buttons[kind] = choice
+			if not pending: office_action_requested.emit("office_start", request_kind, {}))
+		column.add_child(choice)
+		column.move_child(choice, work_button.get_index())
+		if kind == "document": office_button = choice
+		else: warehouse_buttons[kind] = choice
 	work_button.theme_type_variation=""
 	reload_button = Action.instantiate()
 	reload_button.text = "저장 상태 다시 확인"

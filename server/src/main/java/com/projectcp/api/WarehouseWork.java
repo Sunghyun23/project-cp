@@ -11,7 +11,8 @@ final class WarehouseWork {
     private static final List<String> SHAPES = List.of("circle", "square", "triangle", "star");
     private static final List<Integer> CENTERS = List.of(1550, 3700, 5850, 7850, 9650, 11450,
             13250, 14850, 16050, 17250, 18450, 19550);
-    private static final List<String> ITEMS = List.of("book", "mug", "pencil", "soap", "tape", "sock");
+    private static final List<String> ITEMS = List.of("book", "mug", "pencil", "scissors", "clipboard", "sock");
+    private static final int SORT_BOX_COUNT = 18;
     private static final int HIT_MS = 295;
     private static final int MAX_ATTEMPT_MS = 720;
 
@@ -33,14 +34,14 @@ final class WarehouseWork {
     private static List<List<String>> initialBoxes(long seed) {
         var items = new ArrayList<String>();
         for (int i = 0; i < ITEMS.size(); i++)
-            items.addAll(Collections.nCopies(i == 5 ? 6 : 9, ITEMS.get(i)));
+            items.addAll(Collections.nCopies(i < 2 ? 9 : 6, ITEMS.get(i)));
         var random = new Random(seed);
         while (true) {
             Collections.shuffle(items, random);
             var boxes = new ArrayList<List<String>>();
             int cursor = 0;
-            for (int i = 0; i < 21; i++) {
-                int count = i == 2 || i == 17 ? 0 : i % 3 == 1 && i != 19 ? 2 : 3;
+            for (int i = 0; i < SORT_BOX_COUNT; i++) {
+                int count = i == 2 || i == 17 ? 0 : i % 3 == 1 ? 2 : 3;
                 var box = new ArrayList<>(items.subList(cursor, cursor + count));
                 cursor += count;
                 while (box.size() < 3) box.add("");
@@ -96,13 +97,18 @@ final class WarehouseWork {
         if (distance > MAX_ATTEMPT_MS) return;
         int score = distance <= HIT_MS && shape(task, index).equals(selected) ? 2 : 1;
         marks(task).put(key, score);
+        @SuppressWarnings("unchecked")
+        var stamps = (Map<String, String>) task.computeIfAbsent("stamps", ignored -> new LinkedHashMap<String, String>());
+        stamps.put(key, selected);
         award(task, score, score == 2 ? "정확한 도장 · +2점" : "도장 처리 · +1점");
     }
 
     static void move(Map<String, Object> task, int from, int slot, int to, String item) {
         checkActive(task, SORT);
-        var source = boxes(task).get(from);
-        var target = boxes(task).get(to);
+        var board = boxes(task);
+        MvpRules.need(from >= 0 && from < board.size() && to >= 0 && to < board.size(), "이동할 박스를 확인해 주세요.");
+        var source = board.get(from);
+        var target = board.get(to);
         int empty = target.indexOf("");
         if (from == to || sealed(source) || empty < 0 || item.isEmpty() || !source.get(slot).equals(item)) return;
         target.set(empty, item);
@@ -122,6 +128,7 @@ final class WarehouseWork {
                 parcels.add(Map.of("id", i, "center_ms", CENTERS.get(i), "shape", shape(task, i)));
             result.put("warehouse_parcels", parcels);
             result.put("warehouse_marks", marks(task));
+            result.put("warehouse_stamps", task.getOrDefault("stamps", Map.of()));
         } else if (SORT.equals(mode(task))) {
             result.put("warehouse_boxes", boxes(task));
         }
