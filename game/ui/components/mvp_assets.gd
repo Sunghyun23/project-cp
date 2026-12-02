@@ -48,6 +48,8 @@ static func reference_texture(key: String, angle: int = 0) -> Texture2D:
 	return texture
 
 static func item_texture(id: String, upgraded: bool = false) -> Texture2D:
+	if id=="pet_wash_kit": return preload("res://assets/ui/pet-wash-kit.svg")
+	if id=="pet_food": return preload("res://assets/ui/pet-food.svg")
 	if id=="campfire": return campfire_texture()
 	if id in ["table","chair"] or (upgraded and id in ["tent","lantern","stove","rug"]): return field_texture(id,0,upgraded)
 	var reference := reference_gear_key(id,upgraded)

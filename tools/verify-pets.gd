@@ -1,0 +1,70 @@
+extends SceneTree
+const PetAssets=preload("res://ui/components/pet_assets.gd")
+const Sleep=preload("res://ui/screens/camp_sleep.gd")
+class OfflineMain extends "res://scripts/main.gd":
+	var requests: Array=[]
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);super._ready()
+	func _load_state() -> void: pass
+	func _camp_is_active() -> bool: return true
+	func _send(_endpoint: String,body: Variant=null) -> void:
+		if body is Dictionary: requests.append(body)
+var game
+func _initialize() -> void: run.call_deferred()
+func frames() -> void:
+	game.queue_redraw()
+	for i in range(8): await process_frame
+	RenderingServer.force_draw()
+func fixture() -> Dictionary:
+	return {"mvp_version":1,"phase":"free","place":"lake","week":1,"day":5,"money":200,"stamina":100,"character_id":"female","outfit":"basic","camp_day":0,"camp_minute":1200,"owned":["pet_wash_kit","pet_food"],"cargo":{"pet_wash_kit":{},"pet_food":{}},"field":{"tent":{"x":4,"y":0,"z":3},"sleeping_bag":{"x":4,"y":0,"z":3}},"gear_upgrades":["tent","sleeping_bag"],"item_catalog":[{"id":"pet_wash_kit","name":"반려동물 목욕용품","price":12,"cells":[[0,0],[1,0]]},{"id":"pet_food","name":"반려동물 사료","price":5,"cells":[[0,0]]}],"weather":[{"date":1,"weather":"sun"},{"date":2,"weather":"sun"},{"date":3,"weather":"sun"},{"date":4,"weather":"sun"},{"date":5,"weather":"sun"},{"date":6,"weather":"cloud"},{"date":7,"weather":"cloud"}],"meal_owned":false,"cooked":false,"rested":true,"pet_choice":"dog","pet_choice_week":1,"pet_dirt_ms":{"dog":0,"cat":0},"pet_action":"","pet_action_remaining_ms":0}
+func run() -> void:
+	create_timer(90).timeout.connect(func():printerr("FAIL pets timeout");quit(1))
+	root.size=Vector2i(820,920)
+	game=OfflineMain.new();game.session_save_path="/tmp/cp-pets-no-session.cfg";root.add_child(game);game.set_process(false)
+	game.state=fixture();game._render();game.mvp_screen.set_process(false);await frames()
+	var pet=game.pet_companion;pet.set_process(false)
+	for id in ["dog","cat"]:
+		game.state.pet_choice=id;game._render();game.actor.position=game.actor.nearest(Vector3(3,0,6));await frames();pet._process(.1)
+		assert(pet.visual.visible and pet.sprite.visible)
+		for dirty in [false,true]:
+			game.state.pet_dirt_ms[id]=180000 if dirty else 0
+			pet._process(.1)
+			for pose in range(4):
+				var texture: Texture2D=PetAssets.texture(id,pose,dirty)
+				assert(texture!=null and not texture.get_image().is_invisible())
+			await frames();root.get_texture().get_image().save_png("/tmp/cp-pet-%s-%s.png"%[id,dirty])
+		# Follow paths are constrained by the same actual terrain/gear navigation as the player.
+		pet._process(.1);var before: Vector3=pet.follower.position
+		game.actor.position=game.actor.nearest(Vector3(8,0,5))
+		for i in range(220): pet._process(1.0/60)
+		assert(pet.follower.position.distance_to(before)>.4)
+		assert(not pet.follower.grid.is_point_solid(pet.follower.cell(pet.follower.position)))
+		game.mvp_screen.open_details("pet");await frames()
+		var wash_button: Button
+		for child in game.mvp_screen.details.get_children():
+			if child is Button and child.text=="씻겨 주기": wash_button=child
+		assert(wash_button!=null and not wash_button.disabled)
+		game.state.cargo={};game._render();await frames()
+		for child in game.mvp_screen.details.get_children():
+			if child is Button and child.text.contains("목욕용품"): assert(child.disabled)
+		game.state.cargo={"pet_wash_kit":{},"pet_food":{}}
+		game.state.pet_action="wash";game.state.pet_action_remaining_ms=4000;game.state.pet_interaction_seq=2
+		game._render();pet._process(.2);await frames()
+		assert(pet.visual.caring=="wash")
+		root.get_texture().get_image().save_png("/tmp/cp-pet-wash-%s.png"%id)
+		game.state.pet_action="";game.state.pet_action_remaining_ms=0;game.mvp_screen.details_dialog.hide()
+		for extent in [Vector2i(390,844),Vector2i(820,920),Vector2i(1280,900)]:
+			root.size=extent;await frames()
+			var sleep=Sleep.new();game.add_child(sleep);sleep.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);sleep.play(game.state);sleep.set_process(false);await frames()
+			assert(sleep.pet_id==id and sleep.sleeping_pet.pose==3)
+			assert(sleep.sleeping_pet.get_rect().position.x>=0 and sleep.sleeping_pet.get_rect().end.x<=extent.x)
+			root.get_texture().get_image().save_png("/tmp/cp-pet-sleep-%s-%dx%d.png"%[id,extent.x,extent.y])
+			sleep.queue_free();await process_frame
+		print("PASS pet ",id," clean/filthy, shared ground path, wash kit gating, together sleep phone/fold/PC")
+	game.state.phase="prepare";game._render();await frames()
+	game.mvp_screen.act("choose_pet","dog");assert(game.requests.back().command=="choose_pet")
+	game.state.phase="setup";game._render();await frames()
+	for card in game.mvp_screen.gear_cards.get_children(): assert(card.item_id not in ["pet_wash_kit","pet_food"])
+	game.state.pet_choice_week=0;pet._process(.1);assert(not pet.visual.visible and not pet.sprite.visible)
+	print("PASS weekly choice, packing-only supplies, legacy no-pet compatibility")
+	quit()

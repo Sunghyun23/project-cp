@@ -46,6 +46,7 @@ final class CampsiteCatalog {
         result.put("gear_upgrades",MvpRules.upgrades(state));
         result.put("campsite_catalog",DATA);
         result.put("item_catalog",MvpRules.catalog());
+        PetRules.ensure(result);
         result.put("parcel_box",MvpRules.parcels(state));
         result.put("parcel_fee",MvpRules.PARCEL_FEE);
         result.put("field_coordinate_system","godot_y_up");

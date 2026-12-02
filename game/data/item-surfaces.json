@@ -31,5 +31,15 @@
   "campfire": {
     "stackable": false,
     "can_place_on_table": false
+  },
+  "pet_wash_kit": {
+    "stackable": false,
+    "can_place_on_table": false,
+    "packing_only": true
+  },
+  "pet_food": {
+    "stackable": false,
+    "can_place_on_table": false,
+    "packing_only": true
   }
 }

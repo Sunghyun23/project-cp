@@ -20,6 +20,8 @@ const Paper = preload("res://ui/components/paper_panel.tscn")
 const Action = preload("res://ui/components/action_button.tscn")
 const Chip = preload("res://ui/components/hud_chip.tscn")
 const Notice = preload("res://ui/components/notice.tscn")
+const PetAssets=preload("res://ui/components/pet_assets.gd")
+const PetView=preload("res://ui/components/pet_view.gd")
 const CampSleep = preload("res://ui/screens/camp_sleep.gd")
 var state: Dictionary = {}
 var locked := false
@@ -113,7 +115,7 @@ func _ready() -> void:
 	purchase_dialog.ok_button_text = "구매 확정"
 	purchase_dialog.cancel_button_text = "취소"
 	purchase_dialog.confirmed.connect(func():
-		if phase() == "equipment" and not pending_purchase.is_empty():
+		if phase() in ["equipment","prepare"] and not pending_purchase.is_empty():
 			act(pending_purchase.command, pending_purchase.id)
 		pending_purchase.clear())
 	purchase_dialog.canceled.connect(func(): pending_purchase.clear())
@@ -329,6 +331,7 @@ func names(ids: Array) -> String:
 
 func act(command: String, choice: String = "", extra: Dictionary = {}) -> void:
 	if locked or is_instance_valid(sleep_scene): return
+	if command!="tick" and int(state.get("pet_action_remaining_ms",0))>0: return
 	if command != "tick" and phase() == "setup" and (preview_dirty or installing or drop_pending): return
 	if command == "sleep":
 		sleep_scene = CampSleep.new()
@@ -347,7 +350,7 @@ func act(command: String, choice: String = "", extra: Dictionary = {}) -> void:
 	action_requested.emit(command, choice, extra)
 
 func confirm_equipment(id: String, price: int, upgrade: bool) -> void:
-	if locked or phase() != "equipment" or purchase_dialog.visible: return
+	if locked or phase() not in ["equipment","prepare"] or (phase()=="prepare" and id not in ["pet_wash_kit","pet_food"]) or purchase_dialog.visible: return
 	pending_purchase = {"id": id, "command": "upgrade_gear" if upgrade else "buy_item"}
 	purchase_dialog.dialog_text = "%s\n%s %d원 · 보유 %d원" % [
 		item_name(id), "교체" if upgrade else "구매", price, int(state.money)]
@@ -430,7 +433,7 @@ func apply_state(value: Dictionary, saving: bool, message: String, must_check: b
 	elif camp:
 		var minute := int(state.get("camp_minute", 960))
 		info.text += " %02d:%02d" % [(minute / 60) % 24, minute % 60]
-	var structural := [phase(), state.get("owned"), state.get("gear_upgrades"), state.get("meal_owned"), state.get("cargo", {}).keys() if phase() in ["setup","packing","return_pack"] else null, state.get("field", {}).keys() if phase() in ["setup", "teardown"] else null, state.get("outfit"), state.get("outfit_auto"), state.get("pack_started"), state.get("cooking"), state.get("camp_day"), state.get("rested"), int(state.get("stamina", 100)) <= 20, state.get("parcel_box"), show_forecast, check_required]
+	var structural := [phase(), state.get("owned"), state.get("gear_upgrades"), state.get("meal_owned"), state.get("cargo", {}).keys() if phase() in ["setup","packing","return_pack"] else null, state.get("field", {}).keys() if phase() in ["setup", "teardown"] else null, state.get("outfit"), state.get("outfit_auto"), state.get("pack_started"), state.get("cooking"), state.get("camp_day"), state.get("rested"), state.get("pet_choice"),state.get("pet_choice_week"), int(state.get("stamina", 100)) <= 20, state.get("parcel_box"), show_forecast, check_required]
 	var next_signature := JSON.stringify(structural)
 	if signature != next_signature:
 		signature = next_signature
@@ -441,7 +444,7 @@ func apply_state(value: Dictionary, saving: bool, message: String, must_check: b
 		status.severity = 1 if must_check or not message.is_empty() else 0
 	for node in action_buttons:
 		if is_instance_valid(node):
-			node.disabled = locked or (phase() == "setup" and (preview_dirty or installing or drop_pending)) or not node.get_meta("available", true)
+			node.disabled = locked or int(state.get("pet_action_remaining_ms",0))>0 or (phase() == "setup" and (preview_dirty or installing or drop_pending)) or not node.get_meta("available", true)
 	placement_commit.disabled = locked or selected_item.is_empty() or installing or drop_pending
 	placement_done.disabled = locked or drop_pending
 	placement_message.text = message.split("  ·")[0] if phase() == "setup" and not message.is_empty() and not message.begins_with("서버 저장 완료") else "물건을 잡아 끌어서 놓으세요"
@@ -547,6 +550,7 @@ func render_body() -> void:
 				purchase.custom_minimum_size = Vector2(0, 80)
 			button(content, "음식과 옷 준비하기  →", "shop_done", "", true, true)
 		"prepare":
+			build_pet_selection()
 			content.add_child(label("이번 주말 예보"))
 			for index in [5, 6]:
 				var forecast: Dictionary = state.weather[index]
@@ -582,6 +586,7 @@ func render_body() -> void:
 				note("옷이 날씨에 맞지 않아요.", 1)
 			if int(state.stamina) <= 20:
 				note("체력이 얼마 남지 않았어요.", 1)
+			if not PetAssets.active(state).is_empty(): camp_button("반려", "").pressed.connect(open_details.bind("pet"))
 			camp_button("배치", "edit_camp")
 			var can_cook: bool = state.meal_owned and state.cargo.has("meal") and state.field.has("stove")
 			var cook_button := camp_button("요리", "cook_begin", can_cook)
@@ -733,6 +738,9 @@ func render_details() -> void:
 		for style in ["panel", "embedded_border", "embedded_unfocused_border"]:
 			details_dialog.remove_theme_stylebox_override(style)
 		details_dialog.get_ok_button().custom_minimum_size = Vector2.ZERO
+	if details_mode=="pet":
+		build_pet_details()
+		return
 	if details_mode == "settlement":
 		details_dialog.title = "이번 주 정산"
 		details_dialog.add_theme_color_override("title_color", Color.WHITE)
@@ -815,7 +823,7 @@ func refresh_gear_tray() -> void:
 	if gear_tray == null: return
 	var ids: Array=[]
 	for id in state.get("cargo",{}):
-		if id not in ["meal","rainwear"] and not state.get("field",{}).has(id): ids.append(id)
+		if id not in ["meal","rainwear","pet_wash_kit","pet_food"] and not state.get("field",{}).has(id): ids.append(id)
 	var key := JSON.stringify([ids,state.get("gear_upgrades",[])])
 	if key != gear_signature:
 		gear_signature=key
@@ -1355,3 +1363,45 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not packing_drag.is_empty(): cancel_packing_drag()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and external_drag:
 		cancel_field()
+
+func build_pet_selection() -> void:
+	content.add_child(label("함께 갈 반려동물",true))
+	content.add_child(label("매주 강아지와 고양이 중 선택해요. 사료와 목욕용품은 장보기에서 사고 트렁크에 실어요."))
+	var row:=HBoxContainer.new();content.add_child(row)
+	for pet in ["dog","cat"]:
+		var chosen: bool=PetAssets.active(state)==pet
+		var card:=button(row,("✓ " if chosen else "")+PetAssets.caption(pet),"choose_pet",pet)
+		card.icon=PetAssets.texture(pet,0,PetAssets.dirt(state,pet)>=.66);card.expand_icon=true
+		card.add_theme_constant_override("icon_max_width",72);card.custom_minimum_size.y=100
+	if PetAssets.active(state).is_empty(): content.add_child(label("동반할 반려동물을 선택해 주세요. 선택하지 않고 출발하면 이번 주는 동반하지 않아요."))
+	for item in state.get("item_catalog",[]):
+		if item.id not in ["pet_wash_kit","pet_food"]: continue
+		var has: bool=item.id in state.get("owned",[])
+		var waiting: bool=item.id in state.get("parcel_box",[])
+		var buy:=button(content,item.name+(" · 보유 중" if has else " · 택배함에서 찾아 주세요" if waiting else " · %d원"%int(item.price)),"","",not has and not waiting and int(state.money)>=int(item.price))
+		buy.icon=Assets.item_texture(item.id);buy.expand_icon=true;buy.add_theme_constant_override("icon_max_width",36)
+		buy.pressed.connect(confirm_equipment.bind(str(item.id),int(item.price),false))
+
+
+func build_pet_details() -> void:
+	details_scroll.custom_minimum_size.y=330
+	details_dialog.add_theme_stylebox_override("panel",Surfaces.panel(Surfaces.PLACE_PAPER,Vector4(16,16,16,12)))
+	details_dialog.add_theme_color_override("title_color",Color.WHITE)
+	var pet:=PetAssets.active(state)
+	details_dialog.title="반려동물"
+	if pet.is_empty():
+		details.add_child(label("함께 온 반려동물이 없어요."));return
+	var dirt:=PetAssets.dirt(state,pet)
+	var action: String=state.get("pet_action","")
+	var remaining:=int(state.get("pet_action_remaining_ms",0))
+	var preview:=PetView.new()
+	var portrait:=PetAssets.texture(pet,0,dirt>=.66)
+	preview.custom_minimum_size=Vector2(160,160.0*portrait.get_height()/portrait.get_width())
+	preview.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	preview.id=pet;preview.grime=dirt;preview.caring=action
+	details.add_child(preview)
+	details.add_child(label(PetAssets.caption(pet)+" · "+("진흙투성이" if dirt>=.66 else "꼬질꼬질" if dirt>=.25 else "깨끗해요")))
+	if remaining>0: details.add_child(label(("보글보글 씻기는 중" if action=="wash" else "쓰다듬는 중")+" · %d초"%ceili(remaining/1000.0)))
+	button(details,"쓰다듬기","pet_pet","",remaining==0 and phase()=="free")
+	var has_kit: bool=state.get("cargo",{}).has("pet_wash_kit")
+	button(details,"씻겨 주기" if has_kit else "차에 실어 온 목욕용품이 필요해요","pet_wash","",remaining==0 and phase()=="free" and has_kit and dirt>0)

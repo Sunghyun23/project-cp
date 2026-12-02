@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "id": "dog",
+  "kind": "pet_character",
+  "status": "runtime_integrated",
+  "source": "/Users/sunghyunkim/.codex/generated_images/01a22128-1f19-70f3-a392-4b47d2a8dec9/exec-c81da24c-bff9-401f-8e2c-aad57fcb3553.png",
+  "runtime_image": "game/assets/pixel/pets/dog/sprites.png",
+  "canvas_size_px": [
+    1024,
+    1536
+  ],
+  "cell_size_px": [
+    512,
+    384
+  ],
+  "grid": [
+    2,
+    4
+  ],
+  "transparent_background": true,
+  "frames": [
+    {
+      "pose": "rest",
+      "dirty": false,
+      "region_px": [
+        106,
+        47,
+        315,
+        309
+      ],
+      "ground_pivot_px": [
+        263.5,
+        356
+      ]
+    },
+    {
+      "pose": "walk_a",
+      "dirty": false,
+      "region_px": [
+        591,
+        47,
+        329,
+        309
+      ],
+      "ground_pivot_px": [
+        755.5,
+        356
+      ]
+    },
+    {
+      "pose": "walk_b",
+      "dirty": false,
+      "region_px": [
+        102,
+        414,
+        337,
+        307
+      ],
+      "ground_pivot_px": [
+        270.5,
+        721
+      ]
+    },
+    {
+      "pose": "sleep",
+      "dirty": false,
+      "region_px": [
+        570,
+        456,
+        361,
+        259
+      ],
+      "ground_pivot_px": [
+        750.5,
+        715
+      ]
+    },
+    {
+      "pose": "rest",
+      "dirty": true,
+      "region_px": [
+        103,
+        804,
+        324,
+        321
+      ],
+      "ground_pivot_px": [
+        265.0,
+        1125
+      ]
+    },
+    {
+      "pose": "walk_a",
+      "dirty": true,
+      "region_px": [
+        580,
+        805,
+        344,
+        317
+      ],
+      "ground_pivot_px": [
+        752.0,
+        1122
+      ]
+    },
+    {
+      "pose": "walk_b",
+      "dirty": true,
+      "region_px": [
+        92,
+        1178,
+        352,
+        312
+      ],
+      "ground_pivot_px": [
+        268.0,
+        1490
+      ]
+    },
+    {
+      "pose": "sleep",
+      "dirty": true,
+      "region_px": [
+        562,
+        1222,
+        373,
+        266
+      ],
+      "ground_pivot_px": [
+        748.5,
+        1488
+      ]
+    }
+  ],
+  "directions": {
+    "right": "original three-quarter front side",
+    "left": "horizontal flip"
+  },
+  "animations": {
+    "rest": {
+      "frames": [
+        0
+      ],
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        1,
+        2
+      ],
+      "fps": 7,
+      "loop": true
+    },
+    "sleep": {
+      "frames": [
+        3
+      ],
+      "loop": true
+    },
+    "pet": {
+      "frames": [
+        0
+      ],
+      "duration_ms": 2000,
+      "effect": "heart"
+    },
+    "wash": {
+      "frames": [
+        0
+      ],
+      "duration_ms": 6000,
+      "effect": "soap bubbles"
+    }
+  },
+  "dirty_variants": {
+    "frames": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "switch_at": 0.66,
+    "details": "caked mud on paws, matted belly/chest/cheek fur, grass caught in fluff"
+  },
+  "coordinate_system": "game_z_up; image pixels top-left origin",
+  "visual_world_width": 1.45,
+  "navigation_body_radius": 0.12,
+  "interaction": {
+    "supported": [
+      "follow",
+      "rest",
+      "pet",
+      "wash",
+      "sleep_together"
+    ],
+    "approach": "shared ground AStar grid; follows player at 1.65 units, approaches .85/.4 ground offset",
+    "pet_hand_contact": "upper middle of pet body; character uses install hand animation",
+    "wash_contact": "pet at reachable side of player, front paws/neck, bubble overlay",
+    "sleep_contact": "beside sleeper at tent base + (.29,-.055)*cinematic width",
+    "non_blocking": true,
+    "packing_cells": null,
+    "stackable": false
+  },
+  "runtime": [
+    "game/scripts/camp_pet.gd",
+    "game/ui/components/pet_assets.gd",
+    "game/ui/components/pet_view.gd",
+    "game/ui/screens/camp_sleep.gd"
+  ],
+  "tool": "built-in image_gen",
+  "prompt_file": "art/source/pets/dog/prompt.txt",
+  "validation": "GPU clean/filthy rendering, shared ground path, packed-kit gating and together sleep at phone/fold/PC sizes passed; actual Web 390x844 dog / 820x920 cat wash completion and sleep single request passed; actual Android device untested"
+}

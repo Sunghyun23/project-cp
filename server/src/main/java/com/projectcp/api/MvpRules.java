@@ -21,6 +21,8 @@ final class MvpRules {
         ITEMS.put("rug", new Item("장식 러그", 18, new int[][]{{0,0},{0,1},{1,1},{1,2}}));
         ITEMS.put("campfire", new Item("모닥불 화로", 30, rect(2,2)));
         ITEMS.put("sleeping_bag", new Item("기본 침낭", 15, rect(1,2)));
+        ITEMS.put("pet_wash_kit", new Item("반려동물 목욕용품", 12, rect(2,1)));
+        ITEMS.put("pet_food", new Item("반려동물 사료", 5, rect(1,1)));
         ITEMS.put("meal", new Item("라면 재료", 5, rect(1,1)));
         ITEMS.put("rainwear", new Item("방수 겉옷", 0, rect(1,1)));
     }
@@ -38,6 +40,7 @@ final class MvpRules {
         owned(s).addAll(List.of("chair","sleeping_bag"));
         s.put("starter_pack",STARTER_GEAR);
         s.put("outfit_auto",true);
+        PetRules.ensure(s);
         return s;
     }
     static Map<String,Object> upgrade(Map<String,Object> current) {
@@ -197,7 +200,7 @@ final class MvpRules {
         if ("z_up".equals(body.get("coordinate_system"))) {
             var converted=new LinkedHashMap<>(body);converted.put("y",body.get("z"));converted.put("z",body.get("y"));body=converted;
         } else need(!body.containsKey("coordinate_system"),"좌표 기준을 확인해 주세요.");
-        need(ITEMS.containsKey(id)&&!Set.of("meal","rainwear").contains(id)&&grid(s,"cargo").containsKey(id),"실어 온 장비만 배치할 수 있어요.");
+        need(ITEMS.containsKey(id)&&!Set.of("meal","rainwear","pet_wash_kit","pet_food").contains(id)&&grid(s,"cargo").containsKey(id),"실어 온 장비만 배치할 수 있어요.");
         int rotation=requestedRotation(body);
         if(!body.containsKey("rotation_degrees")&&grid(s,"field").get(id) instanceof Map<?,?> old) {
             @SuppressWarnings("unchecked") var previous=(Map<String,Object>)old;
@@ -289,6 +292,7 @@ final class MvpRules {
     }
     static void tick(Map<String,Object>s,Map<String,Object>body) {
         int elapsed=integer(body,"elapsed_ms",0,2000);String phase=(String)s.get("phase");
+        PetRules.tick(s,elapsed);
         if(phase.equals("teardown")) {
             // 이전 저장 진행도 버튼 없이 새 귀가 흐름으로 연결한다.
             beginPacking(s,true);
@@ -317,7 +321,10 @@ final class MvpRules {
         var s=PrototypeRules.copy(current);String phase=(String)s.get("phase");
         s.putIfAbsent("parcel_box",parcels(s));
         addSleepingBagToOlderSaves(s);
+        PetRules.ensure(s);
+        if(PetRules.handle(s,command,choice))return s;
         if(command.equals("tick")){tick(s,body);return s;}
+        need(PetRules.value(s,"pet_action_remaining_ms")==0,"반려동물을 돌본 뒤 계속해 주세요.");
         if(phase.equals("character")&&command.equals("select_character")) {
             need(Set.of("male","female").contains(choice),"캐릭터를 선택해 주세요.");s.put("character_id",choice);s.put("phase","work");
         } else if(phase.equals("work")&&command.equals("office_start")) {
@@ -346,7 +353,7 @@ final class MvpRules {
             s.put("parcel_box",box);
         } else if(phase.equals("place")&&command.equals("choose_place")) {
             need(Set.of("lake","pine").contains(choice),"장소를 골라 주세요.");charge(s,choice.equals("lake")?15:30);s.put("place",choice);s.put("phase","equipment");
-        } else if(phase.equals("equipment")&&command.equals("buy_item")) {
+        } else if((phase.equals("equipment")||(phase.equals("prepare")&&PetRules.SUPPLIES.contains(choice)))&&command.equals("buy_item")) {
             need(ITEMS.containsKey(choice)&&!Set.of("meal","rainwear").contains(choice),"구매할 장비를 확인해 주세요.");
             need(!owned(s).contains(choice),"이미 보유한 장비예요.");
             need(!parcels(s).contains(choice),"택배함에서 먼저 찾아 주세요.");charge(s,ITEMS.get(choice).price());owned(s).add(choice);

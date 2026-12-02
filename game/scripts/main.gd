@@ -16,6 +16,7 @@ const HUD = preload("res://scripts/camp_hud.gd")
 const CampActor = preload("res://scripts/camp_actor.gd")
 var actor = CampActor.new()
 var actor_message := ""
+var pet_companion
 const SAVE_PATH = "user://prototype_session.cfg"
 var session_save_path := SAVE_PATH
 const TITLES = {"work": "주말을 기다리는 평일", "shopping": "이번 저녁엔 뭘 먹을까?", "packing": "트렁크에 주말을 담아요", "setup": "나만의 작은 캠프", "free": "잠깐, 아무것도 하지 않기", "dinner": "밖에서 먹으면 더 맛있지", "night": "불 앞에서 보내는 밤", "breakfast": "느긋한 아침 한 입", "teardown": "머문 자리를 정리해요", "settlement": "잘 쉬었다. 다음 주에도!"}
@@ -105,6 +106,8 @@ func _ready() -> void:
 	camp_world.visible = false
 	add_child(camp_world)
 	camp_world.view_changed.connect(queue_redraw)
+	pet_companion=preload("res://scripts/camp_pet.gd").new()
+	add_child(pet_companion)
 	hud=HUD.new()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(hud)
@@ -172,7 +175,7 @@ func _camp_is_active() -> bool:
 func _process(delta: float) -> void:
 	_tick_office(delta)
 	if camp_world != null and camp_world.visible:
-		var active := _camp_is_active() and (mvp_screen == null or not is_instance_valid(mvp_screen.sleep_scene))
+		var active := _camp_is_active() and int(state.get("pet_action_remaining_ms",0))==0 and (mvp_screen == null or not is_instance_valid(mvp_screen.sleep_scene))
 		if active and not progress_check_required:
 			if state.get("phase","") == "free":
 				var focused := get_viewport().gui_get_focus_owner()
@@ -278,6 +281,9 @@ func _camp_pointer_input(event: InputEvent) -> void:
 	accept_event()
 
 func _camp_tap(at_screen: Vector2) -> void:
+	if pet_companion!=null and pet_companion.hit(at_screen):
+		mvp_screen.open_details("pet");return
+	if int(state.get("pet_action_remaining_ms",0))>0: return
 	grab_focus()
 	if camp_world.pick_item(at_screen) == "chair" and state.get("field", {}).has("chair"):
 		var chair: Dictionary = state.field.chair
@@ -335,6 +341,9 @@ func _draw() -> void:
 		if waiting_outside:
 			world_foot = actor.position-Vector3(camp_world.origin_x,0,camp_world.origin_z)
 		var pose: String="idle" if waiting_outside else actor.animation()
+		if state.get("phase")=="free" and int(state.get("pet_action_remaining_ms",0))>0 and pet_companion!=null and actor.position.distance_to(pet_companion.follower.position)<1.7:
+			pose="install"
+			actor.facing_left=actor.view_right.dot(pet_companion.follower.position-actor.position)<0
 		camp_world.update_camper(camper_sprite.sprite_frames,camp_world.screen_point(world_foot),pose == "walk",actor.facing_left if actor.mode != "sit" else false,pose,.1 if actor.mode == "sit" else 0.0,actor.seat_angle if actor.mode == "sit" else -1)
 		if mvp_screen != null and mvp_screen.viewing_scenery:
 			mvp_screen.scenery_hint.text=actor_message if not actor_message.is_empty() else "터치: 이동 · 의자에 앉기" if size.x < 760 or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available() else "바닥/방향키: 이동 · 의자/확인: 앉기 · Esc/B: 종료"

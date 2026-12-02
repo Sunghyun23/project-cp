@@ -376,4 +376,20 @@ class MvpApiTest {
         assertEquals(400,call("POST","actions/",p.token,Map.of("command","buy_item","choice","table","version",p.saved.get("version"))).status());
         assertEquals(before,call("GET","state/",p.token,null).data());
     }
+    @Test void petSelectionPackedWashAndReturnPersistThroughApi()throws Exception {
+        var p=new Player();p.act("select_character","female");for(int i=0;i<5;i++)p.act("work");
+        p.act("choose_place","lake");p.act("shop_done");p.act("choose_pet","cat");
+        p.act("buy_item","pet_wash_kit");p.act("buy_item","pet_food");p.act("prepare_done");
+        p.place("pet_wash_kit",0,0,false);p.place("pet_food",2,0,false);p.act("finish_pack");p.act("setup_done");
+        p.act("tick","",Map.of("elapsed_ms",2000));p.act("pet_pet");p.act("tick","",Map.of("elapsed_ms",2000));
+        p.act("pet_wash");var oldVersion=p.saved.get("version");
+        assertEquals(409,call("POST","actions/",p.token,Map.of("command","pet_wash","choice","","version",((Number)oldVersion).intValue()-1)).status());
+        for(int i=0;i<3;i++)p.act("tick","",Map.of("elapsed_ms",2000));
+        assertEquals(0,((Map<?,?>)p.s().get("pet_dirt_ms")).get("cat"));
+        assertEquals(p.saved,call("GET","state/",p.token,null).data());
+        assertEquals(400,call("POST","actions/",p.token,Map.of("command","place_item","choice","pet_wash_kit","x",4,"y",0,"z",3,"version",p.saved.get("version"))).status());
+        p.act("sleep");p.act("leave_camp");p.place("pet_wash_kit",0,0,false);p.place("pet_food",2,0,false);p.act("finish_pack");
+        p.act("next_week");assertEquals("",PetRules.active(p.s()));assertTrue(MvpRules.owned(p.s()).contains("pet_wash_kit"));
+    }
+
 }

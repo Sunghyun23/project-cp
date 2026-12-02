@@ -30,8 +30,16 @@ var resting_camper: Texture2D
 var ground_shadow: GradientTexture2D
 var background: Texture2D
 var elapsed := 0.0
+var sleeping_pet: Control
+var pet_id: String=""
+var pet_grime:=0.0
 
 func play(state: Dictionary) -> void:
+	pet_id=preload("res://ui/components/pet_assets.gd").active(state)
+	if not pet_id.is_empty():
+		pet_grime=preload("res://ui/components/pet_assets.gd").dirt(state,pet_id)
+		sleeping_pet=preload("res://ui/components/pet_view.gd").new()
+		add_child(sleeping_pet)
 	z_index = 30
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -112,6 +120,7 @@ func _draw() -> void:
 		draw_texture_rect(light_texture, Rect2(light_origin, light_size), false)
 	else:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("152a5966"))
+	if sleeping_pet!=null: sleeping_pet.configure(pet_id,3,pet_grime,base+Vector2(.29,-.055)*width,width*.25)
 	draw_sleep_bubble(nose, width / 220.0)
 
 func draw_sleeper(base: Vector2, width: float, bag: bool) -> Vector2:

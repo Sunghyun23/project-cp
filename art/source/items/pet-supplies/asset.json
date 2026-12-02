@@ -1,0 +1,14 @@
+{
+ "schema_version":1,"kind":"packing_only_items","status":"runtime_integrated",
+ "source_tool":"Code-authored SVG; no generated raster",
+ "coordinate_system":"trunk_2d_cells; SVG top-left pixel origin",
+ "items":{
+  "pet_wash_kit":{"source":"game/assets/ui/pet-wash-kit.svg","canvas_size_px":[96,96],"pivot_px":[48,82],"packing_cells":[[0,0],[1,0]],"prototype_price":12,"purpose":"required in actual cargo to wash a pet; reusable"},
+  "pet_food":{"source":"game/assets/ui/pet-food.svg","canvas_size_px":[96,96],"pivot_px":[48,80],"packing_cells":[[0,0]],"prototype_price":5,"purpose":"carried supplies; feeding and consumption not implemented"}
+ },
+ "transparent_background":true,"stackable":false,"can_place_on_table":false,"field_footprint":null,
+ "field_placement_supported":false,"installation_animation":null,
+ "rotations_degrees":[0,90,180,270],"selection":"existing packing card drag and board cell selection",
+ "runtime":["server/src/main/java/com/projectcp/api/PetRules.java","server/src/main/java/com/projectcp/api/MvpRules.java","game/ui/components/mvp_assets.gd","game/ui/screens/mvp_flow.gd"],
+ "validation":"server packed-kit validation / purchase and return persistence passed; actual Android untested"
+}
