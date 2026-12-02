@@ -209,5 +209,12 @@
   ],
   "tool": "built-in image_gen",
   "prompt_file": "art/source/pets/cat/prompt.txt",
-  "validation": "GPU clean/filthy rendering, shared ground path, packed-kit gating and together sleep at phone/fold/PC sizes passed; actual Web 390x844 dog / 820x920 cat wash completion and sleep single request passed; actual Android device untested"
+  "validation": "GPU clean/filthy rendering, shared ground path, packed-kit gating and together sleep at phone/fold/PC sizes passed; actual Web 390x844 dog / 820x920 cat wash completion and sleep single request passed; actual Android device untested",
+  "public_verification": {
+    "revision": "0fc2922592ea3d6153fe2a522711af6fad278fea",
+    "release": "20261202T080742Z-0fc2922592ea-24530",
+    "api": "fresh test session: selection, supplies packing, petting, washing ticks, clean persistence, return and next week passed",
+    "web": "published assets with isolated test API responses: 390x844 dog / 820x920 cat menu, wash heartbeat and together sleep passed",
+    "real_android_device": "untested"
+  }
 }
