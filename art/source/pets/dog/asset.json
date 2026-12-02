@@ -243,5 +243,12 @@
     "web": "published version matched; 390x844 Shiba field and upgraded tent floor sleeping with one completion request verified using isolated test API responses",
     "api_rules": "unchanged by D220",
     "real_android_device": "untested"
+  },
+  "public_verification": {
+    "revision": "8659d88f85242e1a83d278737bc003882daf4017",
+    "release": "20261202T135101Z-8659d88f8524-30538",
+    "api": "pre-deploy cat save migrated to husky with dirt, week and in-progress wash preserved; completion persisted; next week husky accepted and cat rejected",
+    "web": "390x844 Shiba / 820x920 Husky: adjusted size, sleep completion and final breed cards verified with isolated test API responses",
+    "real_android_device": "untested"
   }
 }
