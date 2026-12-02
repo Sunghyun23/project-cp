@@ -300,3 +300,5 @@ D210 외형 연결 보정: 업그레이드 의자·테이블은 무늬/장식이
 ## 반려동물 — D219
 
 강아지·고양이 각각 깨끗한 상태와 진흙투성이 상태의 대기·걷기·수면 그림을 `game/assets/pixel/pets/{dog,cat}`에 등록했다. 셀·발점·지원 방향·행동·연결·검증 속성을 메타데이터에 기록한다. 기존 동물 자원의 채택 근거 미정 항목은 D154·D211~D219의 강아지/고양이 범위에서 구체화했다. [반려동물 명세](../03-systems/pets.md), [강아지 제작 기록](../../art/source/pets/dog/asset.json), [고양이 제작 기록](../../art/source/pets/cat/asset.json), [목욕용품·사료](../../art/source/items/pet-supplies/asset.json).
+
+D220: 강아지는 `game/assets/pixel/pets/dog/shiba.png`의 작은 시바견으로 교체했다. 기존 비숑 원화는 보존한다. 현장/수면 크기와 텐트 종류별 바닥 발점을 각 동물 메타데이터에 기록했다. [시바견 프롬프트](../../art/source/pets/dog/shiba-prompt.txt).

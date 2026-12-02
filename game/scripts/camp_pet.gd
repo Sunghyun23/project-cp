@@ -66,14 +66,18 @@ func _process(delta: float) -> void:
 	var foot: Vector2=world.screen_point(follower.position-Vector3(world.origin_x,0,world.origin_z))
 	var scale: float=world.size.x/world.background_source_rect().size.x*60.0
 	var grime:=Assets.dirt(state,pet)
-	visual.configure(pet,pose,grime,foot,scale*1.45,follower.facing_left,action)
+	var width:=Assets.world_width(pet)
+	visual.configure(pet,pose,grime,foot,scale*width,follower.facing_left,action)
 	visual.effects_only=true
 	sprite.texture=Assets.texture(pet,pose,grime>=.66)
-	sprite.pixel_size=1.45/float(sprite.texture.get_width());sprite.flip_h=follower.facing_left
-	var height: float=1.45*sprite.texture.get_height()/sprite.texture.get_width()
+	sprite.pixel_size=width/float(sprite.texture.get_width());sprite.flip_h=follower.facing_left
+	var height: float=width*sprite.texture.get_height()/sprite.texture.get_width()
 	sprite.position=follower.position-Vector3(world.origin_x,0,world.origin_z)+world.camera.global_basis.y*height*.5
 	sprite.modulate=Color.WHITE.lerp(Color("b4a18b"),grime/.66*.32) if grime<.66 else Color.WHITE
 	sprite.shaded=world.effects.enabled
 
 func hit(at: Vector2) -> bool:
-	return is_instance_valid(visual) and visual.visible and visual.get_global_rect().grow(7).has_point(at)
+	if not is_instance_valid(visual) or not visual.visible: return false
+	var area: Rect2=visual.get_global_rect()
+	var padding:=Vector2(maxf(7,(56-area.size.x)*.5),maxf(7,(56-area.size.y)*.5))
+	return area.grow_individual(padding.x,padding.y,padding.x,padding.y).has_point(at)

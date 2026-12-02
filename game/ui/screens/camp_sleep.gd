@@ -120,7 +120,10 @@ func _draw() -> void:
 		draw_texture_rect(light_texture, Rect2(light_origin, light_size), false)
 	else:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("152a5966"))
-	if sleeping_pet!=null: sleeping_pet.configure(pet_id,3,pet_grime,base+Vector2(.29,-.055)*width,width*.25)
+	if sleeping_pet!=null:
+		var pet_assets=preload("res://ui/components/pet_assets.gd")
+		var foot: Vector2=base+pet_assets.sleep_anchor(pet_id,tent,upgraded_tent)*width
+		sleeping_pet.configure(pet_id,3,pet_grime,foot,width*pet_assets.sleep_width(pet_id))
 	draw_sleep_bubble(nose, width / 220.0)
 
 func draw_sleeper(base: Vector2, width: float, bag: bool) -> Vector2:

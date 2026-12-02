@@ -3,15 +3,15 @@
   "id": "dog",
   "kind": "pet_character",
   "status": "runtime_integrated",
-  "source": "/Users/sunghyunkim/.codex/generated_images/01a22128-1f19-70f3-a392-4b47d2a8dec9/exec-c81da24c-bff9-401f-8e2c-aad57fcb3553.png",
-  "runtime_image": "game/assets/pixel/pets/dog/sprites.png",
+  "source": "/Users/sunghyunkim/.codex/generated_images/01a22128-1f19-70f3-a392-4b47d2a8dec9/exec-4ba76c23-3600-4e55-bc7c-a9d7ce7910e1.png",
+  "runtime_image": "game/assets/pixel/pets/dog/shiba.png",
   "canvas_size_px": [
-    1024,
-    1536
+    1086,
+    1448
   ],
   "cell_size_px": [
-    512,
-    384
+    543,
+    362
   ],
   "grid": [
     2,
@@ -23,112 +23,112 @@
       "pose": "rest",
       "dirty": false,
       "region_px": [
-        106,
-        47,
-        315,
-        309
+        141,
+        10,
+        291,
+        319
       ],
       "ground_pivot_px": [
-        263.5,
-        356
+        286.5,
+        329
       ]
     },
     {
       "pose": "walk_a",
       "dirty": false,
       "region_px": [
-        591,
-        47,
-        329,
-        309
+        613,
+        21,
+        351,
+        313
       ],
       "ground_pivot_px": [
-        755.5,
-        356
+        788.5,
+        334
       ]
     },
     {
       "pose": "walk_b",
       "dirty": false,
       "region_px": [
-        102,
-        414,
-        337,
-        307
+        108,
+        377,
+        347,
+        313
       ],
       "ground_pivot_px": [
-        270.5,
-        721
+        281.5,
+        690
       ]
     },
     {
       "pose": "sleep",
       "dirty": false,
       "region_px": [
-        570,
-        456,
-        361,
-        259
+        615,
+        458,
+        317,
+        226
       ],
       "ground_pivot_px": [
-        750.5,
-        715
+        773.5,
+        684
       ]
     },
     {
       "pose": "rest",
       "dirty": true,
       "region_px": [
-        103,
-        804,
-        324,
-        321
+        133,
+        737,
+        300,
+        324
       ],
       "ground_pivot_px": [
-        265.0,
-        1125
+        283.0,
+        1061
       ]
     },
     {
       "pose": "walk_a",
       "dirty": true,
       "region_px": [
-        580,
-        805,
-        344,
-        317
+        604,
+        746,
+        360,
+        315
       ],
       "ground_pivot_px": [
-        752.0,
-        1122
+        784.0,
+        1061
       ]
     },
     {
       "pose": "walk_b",
       "dirty": true,
       "region_px": [
-        92,
-        1178,
-        352,
-        312
+        108,
+        1108,
+        359,
+        320
       ],
       "ground_pivot_px": [
-        268.0,
-        1490
+        287.5,
+        1428
       ]
     },
     {
       "pose": "sleep",
       "dirty": true,
       "region_px": [
-        562,
-        1222,
-        373,
-        266
+        610,
+        1184,
+        330,
+        232
       ],
       "ground_pivot_px": [
-        748.5,
-        1488
+        775.0,
+        1416
       ]
     }
   ],
@@ -183,7 +183,7 @@
     "details": "caked mud on paws, matted belly/chest/cheek fur, grass caught in fluff"
   },
   "coordinate_system": "game_z_up; image pixels top-left origin",
-  "visual_world_width": 1.45,
+  "visual_world_width": 0.55,
   "navigation_body_radius": 0.12,
   "interaction": {
     "supported": [
@@ -196,10 +196,26 @@
     "approach": "shared ground AStar grid; follows player at 1.65 units, approaches .85/.4 ground offset",
     "pet_hand_contact": "upper middle of pet body; character uses install hand animation",
     "wash_contact": "pet at reachable side of player, front paws/neck, bubble overlay",
-    "sleep_contact": "beside sleeper at tent base + (.29,-.055)*cinematic width",
+    "sleep_contact": "Per-tent ground anchors at sleeper feet; no overlap with tent curtain. Anchor is bottom-center of visible pet.",
     "non_blocking": true,
     "packing_cells": null,
-    "stackable": false
+    "stackable": false,
+    "sleep_width_tent_ratio": 0.1,
+    "sleep_anchors": {
+      "starter": [
+        0.14,
+        -0.055
+      ],
+      "upgraded": [
+        0.12,
+        -0.035
+      ],
+      "no_tent": [
+        0.24,
+        -0.015
+      ]
+    },
+    "selection_min_screen_px": 56
   },
   "runtime": [
     "game/scripts/camp_pet.gd",
@@ -208,13 +224,17 @@
     "game/ui/screens/camp_sleep.gd"
   ],
   "tool": "built-in image_gen",
-  "prompt_file": "art/source/pets/dog/prompt.txt",
-  "validation": "GPU clean/filthy rendering, shared ground path, packed-kit gating and together sleep at phone/fold/PC sizes passed; actual Web 390x844 dog / 820x920 cat wash completion and sleep single request passed; actual Android device untested",
-  "public_verification": {
-    "revision": "0fc2922592ea3d6153fe2a522711af6fad278fea",
-    "release": "20261202T080742Z-0fc2922592ea-24530",
-    "api": "fresh test session: selection, supplies packing, petting, washing ticks, clean persistence, return and next week passed",
-    "web": "published assets with isolated test API responses: 390x844 dog / 820x920 cat menu, wash heartbeat and together sleep passed",
+  "prompt_file": "art/source/pets/dog/shiba-prompt.txt",
+  "validation": "GPU clean/dirty, following, wash-kit gating and floor-only sleeping for starter/upgraded/no tent at phone/fold/PC sizes passed. Dog world width is 0.55; actual Android untested. Web verification is recorded in authoring metadata.",
+  "supersedes": {
+    "image": "game/assets/pixel/pets/dog/sprites.png",
+    "reason": "User replaced fluffy bichon with a smaller Shiba; old image remains preserved"
+  },
+  "breed": "shiba_inu",
+  "sheet": "shiba.png",
+  "layout_verification": {
+    "native": "390x844 / 820x920 / 1280x900, starter/upgraded/no tent: floor containment passed",
+    "web": "390x844 / 820x920, starter/upgraded/no tent: small Shiba resource, floor screenshots, one sleep completion passed",
     "real_android_device": "untested"
   }
 }

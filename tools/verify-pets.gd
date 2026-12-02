@@ -26,6 +26,11 @@ func run() -> void:
 	for id in ["dog","cat"]:
 		game.state.pet_choice=id;game._render();game.actor.position=game.actor.nearest(Vector3(3,0,6));await frames();pet._process(.1)
 		assert(pet.visual.visible and pet.sprite.visible)
+		assert(is_equal_approx(pet.sprite.pixel_size*pet.sprite.texture.get_width(),PetAssets.world_width(id)))
+		if id=="dog":
+			assert(PetAssets.world_width(id)<=.58,"Dog must be less than 40% of the original 1.45 width")
+			assert(PetAssets.caption(id)=="시바견")
+		assert(pet.hit(pet.visual.get_global_rect().get_center()))
 		for dirty in [false,true]:
 			game.state.pet_dirt_ms[id]=180000 if dirty else 0
 			pet._process(.1)
@@ -53,13 +58,23 @@ func run() -> void:
 		assert(pet.visual.caring=="wash")
 		root.get_texture().get_image().save_png("/tmp/cp-pet-wash-%s.png"%id)
 		game.state.pet_action="";game.state.pet_action_remaining_ms=0;game.mvp_screen.details_dialog.hide()
+		var field: Dictionary=game.state.field.duplicate(true)
 		for extent in [Vector2i(390,844),Vector2i(820,920),Vector2i(1280,900)]:
 			root.size=extent;await frames()
-			var sleep=Sleep.new();game.add_child(sleep);sleep.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);sleep.play(game.state);sleep.set_process(false);await frames()
-			assert(sleep.pet_id==id and sleep.sleeping_pet.pose==3)
-			assert(sleep.sleeping_pet.get_rect().position.x>=0 and sleep.sleeping_pet.get_rect().end.x<=extent.x)
-			root.get_texture().get_image().save_png("/tmp/cp-pet-sleep-%s-%dx%d.png"%[id,extent.x,extent.y])
-			sleep.queue_free();await process_frame
+			for tier in ["upgraded","starter","no_tent"]:
+				game.state.field=field if tier!="no_tent" else {}
+				game.state.gear_upgrades=["tent","sleeping_bag"] if tier=="upgraded" else []
+				var sleep=Sleep.new();game.add_child(sleep);sleep.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);sleep.play(game.state);sleep.set_process(false);await frames()
+				assert(sleep.pet_id==id and sleep.sleeping_pet.pose==3)
+				var width: float=minf(extent.x*.97,extent.y*1.24)
+				var base:=Vector2(extent)*Vector2(.5,.76)
+				var pet_rect: Rect2=sleep.sleeping_pet.get_rect()
+				var safe_floor:=Rect2(base+Vector2(.02,-.22)*width,Vector2(.24,.22)*width) if tier!="no_tent" else Rect2(base+Vector2(.1,-.3)*width,Vector2(.3,.3)*width)
+				assert(safe_floor.encloses(pet_rect),"Pet must lie inside the authored floor area, away from curtain: "+tier)
+				if id=="dog": assert(pet_rect.size.x<=width*.101,"Sleep dog must also be reduced to 40% of original size")
+				root.get_texture().get_image().save_png("/tmp/cp-pet-sleep-%s-%s-%dx%d.png"%[id,tier,extent.x,extent.y])
+				sleep.queue_free();await process_frame
+		game.state.field=field
 		print("PASS pet ",id," clean/filthy, shared ground path, wash kit gating, together sleep phone/fold/PC")
 	game.state.phase="prepare";game._render();await frames()
 	game.mvp_screen.act("choose_pet","dog");assert(game.requests.back().command=="choose_pet")
