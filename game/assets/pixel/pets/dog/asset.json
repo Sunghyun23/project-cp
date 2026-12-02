@@ -183,7 +183,7 @@
     "details": "caked mud on paws, matted belly/chest/cheek fur, grass caught in fluff"
   },
   "coordinate_system": "game_z_up; image pixels top-left origin",
-  "visual_world_width": 0.55,
+  "visual_world_width": 0.9,
   "navigation_body_radius": 0.12,
   "interaction": {
     "supported": [
@@ -200,14 +200,14 @@
     "non_blocking": true,
     "packing_cells": null,
     "stackable": false,
-    "sleep_width_tent_ratio": 0.1,
+    "sleep_width_tent_ratio": 0.16,
     "sleep_anchors": {
       "starter": [
         0.14,
         -0.055
       ],
       "upgraded": [
-        0.12,
+        0.105,
         -0.035
       ],
       "no_tent": [
@@ -225,7 +225,7 @@
   ],
   "tool": "built-in image_gen",
   "prompt_file": "art/source/pets/dog/shiba-prompt.txt",
-  "validation": "GPU clean/dirty, following, wash-kit gating and floor-only sleeping for starter/upgraded/no tent at phone/fold/PC sizes passed. Dog world width is 0.55; actual Android untested. Web verification is recorded in authoring metadata.",
+  "validation": "D221: native GPU clean/dirty, following, wash-kit gating, starter/upgraded/no-tent sleep at phone/fold/PC passed; API rules and migration passed 43 server tests; Web results in authoring record; actual Android untested",
   "supersedes": {
     "image": "game/assets/pixel/pets/dog/sprites.png",
     "reason": "User replaced fluffy bichon with a smaller Shiba; old image remains preserved"

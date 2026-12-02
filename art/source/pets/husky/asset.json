@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "id": "husky",
+  "kind": "pet_character",
+  "status": "runtime_integrated",
+  "source": "/Users/sunghyunkim/.codex/generated_images/01a22128-1f19-70f3-a392-4b47d2a8dec9/exec-4b8e17c9-3681-4864-9e23-d101a1fd5f3f.png",
+  "runtime_image": "game/assets/pixel/pets/husky/husky.png",
+  "canvas_size_px": [
+    1086,
+    1448
+  ],
+  "cell_size_px": [
+    543,
+    362
+  ],
+  "grid": [
+    2,
+    4
+  ],
+  "transparent_background": true,
+  "frames": [
+    {
+      "pose": "rest",
+      "dirty": false,
+      "region_px": [
+        127,
+        10,
+        289,
+        328
+      ],
+      "ground_pivot_px": [
+        271.5,
+        338
+      ]
+    },
+    {
+      "pose": "walk_a",
+      "dirty": false,
+      "region_px": [
+        621,
+        17,
+        358,
+        321
+      ],
+      "ground_pivot_px": [
+        800.0,
+        338
+      ]
+    },
+    {
+      "pose": "walk_b",
+      "dirty": false,
+      "region_px": [
+        104,
+        381,
+        366,
+        313
+      ],
+      "ground_pivot_px": [
+        287.0,
+        694
+      ]
+    },
+    {
+      "pose": "sleep",
+      "dirty": false,
+      "region_px": [
+        631,
+        452,
+        349,
+        241
+      ],
+      "ground_pivot_px": [
+        805.5,
+        693
+      ]
+    },
+    {
+      "pose": "rest",
+      "dirty": true,
+      "region_px": [
+        128,
+        735,
+        289,
+        328
+      ],
+      "ground_pivot_px": [
+        272.5,
+        1063
+      ]
+    },
+    {
+      "pose": "walk_a",
+      "dirty": true,
+      "region_px": [
+        620,
+        742,
+        359,
+        322
+      ],
+      "ground_pivot_px": [
+        799.5,
+        1064
+      ]
+    },
+    {
+      "pose": "walk_b",
+      "dirty": true,
+      "region_px": [
+        104,
+        1104,
+        366,
+        317
+      ],
+      "ground_pivot_px": [
+        287.0,
+        1421
+      ]
+    },
+    {
+      "pose": "sleep",
+      "dirty": true,
+      "region_px": [
+        631,
+        1177,
+        350,
+        242
+      ],
+      "ground_pivot_px": [
+        806.0,
+        1419
+      ]
+    }
+  ],
+  "directions": {
+    "right": "original three-quarter front side",
+    "left": "horizontal flip"
+  },
+  "animations": {
+    "rest": {
+      "frames": [
+        0
+      ],
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        1,
+        2
+      ],
+      "fps": 7,
+      "loop": true
+    },
+    "sleep": {
+      "frames": [
+        3
+      ],
+      "loop": true
+    },
+    "pet": {
+      "frames": [
+        0
+      ],
+      "duration_ms": 2000,
+      "effect": "heart"
+    },
+    "wash": {
+      "frames": [
+        0
+      ],
+      "duration_ms": 6000,
+      "effect": "soap bubbles"
+    }
+  },
+  "dirty_variants": {
+    "frames": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "switch_at": 0.66,
+    "details": "caked mud on paws, matted belly/chest/cheek fur, grass caught in fluff"
+  },
+  "coordinate_system": "game_z_up; image pixels top-left origin",
+  "visual_world_width": 1.1,
+  "navigation_body_radius": 0.12,
+  "interaction": {
+    "supported": [
+      "follow",
+      "rest",
+      "pet",
+      "wash",
+      "sleep_together"
+    ],
+    "approach": "shared ground AStar grid; follows player at 1.65 units, approaches .85/.4 ground offset",
+    "pet_hand_contact": "upper middle of pet body; character uses install hand animation",
+    "wash_contact": "pet at reachable side of player, front paws/neck, bubble overlay",
+    "sleep_contact": "Per-tent ground anchors at sleeper feet; no overlap with tent curtain. Anchor is bottom-center of visible pet.",
+    "non_blocking": true,
+    "packing_cells": null,
+    "stackable": false,
+    "sleep_width_tent_ratio": 0.18,
+    "sleep_anchors": {
+      "starter": [
+        0.14,
+        -0.055
+      ],
+      "upgraded": [
+        0.12,
+        -0.035
+      ],
+      "no_tent": [
+        0.24,
+        -0.015
+      ]
+    },
+    "selection_min_screen_px": 56
+  },
+  "runtime": [
+    "game/scripts/camp_pet.gd",
+    "game/ui/components/pet_assets.gd",
+    "game/ui/components/pet_view.gd",
+    "game/ui/screens/camp_sleep.gd"
+  ],
+  "tool": "built-in image_gen",
+  "prompt_file": "art/source/pets/husky/prompt.txt",
+  "validation": "D221: native GPU clean/dirty, following, wash-kit gating, starter/upgraded/no-tent sleep at phone/fold/PC passed; API rules and migration passed 43 server tests; Web results in authoring record; actual Android untested",
+  "breed": "siberian_husky",
+  "sheet": "husky.png",
+  "replaces_pet_id": "cat",
+  "layout_verification": {
+    "native": "dog/husky clean/dirty, follow, wash, starter/upgraded/no tent floor at phone/fold/PC passed",
+    "web": "390x844 Shiba and 820x920 Husky, all three sleep layouts; final mobile two-picture selection cards passed with isolated API responses",
+    "actual_android_device": "untested"
+  }
+}

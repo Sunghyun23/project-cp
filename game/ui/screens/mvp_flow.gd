@@ -1366,13 +1366,21 @@ func _notification(what: int) -> void:
 
 func build_pet_selection() -> void:
 	content.add_child(label("함께 갈 반려동물",true))
-	content.add_child(label("매주 강아지와 고양이 중 선택해요. 사료와 목욕용품은 장보기에서 사고 트렁크에 실어요."))
+	content.add_child(label("매주 시바견과 시베리안 허스키 중 선택해요. 사료와 목욕용품은 장보기에서 사고 트렁크에 실어요."))
 	var row:=HBoxContainer.new();content.add_child(row)
-	for pet in ["dog","cat"]:
+	for pet in PetAssets.IDS:
 		var chosen: bool=PetAssets.active(state)==pet
-		var card:=button(row,("✓ " if chosen else "")+PetAssets.caption(pet),"choose_pet",pet)
-		card.icon=PetAssets.texture(pet,0,PetAssets.dirt(state,pet)>=.66);card.expand_icon=true
-		card.add_theme_constant_override("icon_max_width",72);card.custom_minimum_size.y=100
+		var card:=button(row,"","choose_pet",pet)
+		card.custom_minimum_size.y=150;card.tooltip_text=PetAssets.caption(pet)
+		card.set_meta("pet_choice",pet)
+		var portrait:=TextureRect.new();portrait.texture=PetAssets.texture(pet,0,PetAssets.dirt(state,pet)>=.66)
+		portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE;card.add_child(portrait)
+		portrait.anchor_left=.10;portrait.anchor_right=.90;portrait.anchor_top=.06;portrait.anchor_bottom=.64
+		var name_label:=label(("✓ " if chosen else "")+("허스키" if pet=="husky" else "시바견"))
+		name_label.mouse_filter=Control.MOUSE_FILTER_IGNORE;name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;name_label.add_theme_font_size_override("font_size",16)
+		card.add_child(name_label);name_label.anchor_left=.05;name_label.anchor_right=.95;name_label.anchor_top=.66;name_label.anchor_bottom=.95
 	if PetAssets.active(state).is_empty(): content.add_child(label("동반할 반려동물을 선택해 주세요. 선택하지 않고 출발하면 이번 주는 동반하지 않아요."))
 	for item in state.get("item_catalog",[]):
 		if item.id not in ["pet_wash_kit","pet_food"]: continue

@@ -183,7 +183,7 @@
     "details": "caked mud on paws, matted belly/chest/cheek fur, grass caught in fluff"
   },
   "coordinate_system": "game_z_up; image pixels top-left origin",
-  "visual_world_width": 0.55,
+  "visual_world_width": 0.9,
   "navigation_body_radius": 0.12,
   "interaction": {
     "supported": [
@@ -200,14 +200,14 @@
     "non_blocking": true,
     "packing_cells": null,
     "stackable": false,
-    "sleep_width_tent_ratio": 0.1,
+    "sleep_width_tent_ratio": 0.16,
     "sleep_anchors": {
       "starter": [
         0.14,
         -0.055
       ],
       "upgraded": [
-        0.12,
+        0.105,
         -0.035
       ],
       "no_tent": [
@@ -225,7 +225,7 @@
   ],
   "tool": "built-in image_gen",
   "prompt_file": "art/source/pets/dog/shiba-prompt.txt",
-  "validation": "GPU clean/dirty, following, wash-kit gating and floor-only sleeping for starter/upgraded/no tent at phone/fold/PC sizes passed. Dog world width is 0.55; actual Android untested. Web verification is recorded in authoring metadata.",
+  "validation": "D221: native GPU clean/dirty, following, wash-kit gating, starter/upgraded/no-tent sleep at phone/fold/PC passed; API rules and migration passed 43 server tests; Web results in authoring record; actual Android untested",
   "supersedes": {
     "image": "game/assets/pixel/pets/dog/sprites.png",
     "reason": "User replaced fluffy bichon with a smaller Shiba; old image remains preserved"
@@ -233,11 +233,11 @@
   "breed": "shiba_inu",
   "sheet": "shiba.png",
   "layout_verification": {
-    "native": "390x844 / 820x920 / 1280x900, starter/upgraded/no tent: floor containment passed",
-    "web": "390x844 / 820x920, starter/upgraded/no tent: small Shiba resource, floor screenshots, one sleep completion passed",
-    "real_android_device": "untested"
+    "native": "dog/husky clean/dirty, follow, wash, starter/upgraded/no tent floor at phone/fold/PC passed",
+    "web": "390x844 Shiba and 820x920 Husky, all three sleep layouts; final mobile two-picture selection cards passed with isolated API responses",
+    "actual_android_device": "untested"
   },
-  "public_verification": {
+  "previous_public_verification": {
     "revision": "7defb136295da4ac3a9edbc23e17eff0f7b61560",
     "release": "20261202T085500Z-7defb136295d-25924",
     "web": "published version matched; 390x844 Shiba field and upgraded tent floor sleeping with one completion request verified using isolated test API responses",

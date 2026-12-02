@@ -16,19 +16,19 @@ func frames() -> void:
 	for i in range(8): await process_frame
 	RenderingServer.force_draw()
 func fixture() -> Dictionary:
-	return {"mvp_version":1,"phase":"free","place":"lake","week":1,"day":5,"money":200,"stamina":100,"character_id":"female","outfit":"basic","camp_day":0,"camp_minute":1200,"owned":["pet_wash_kit","pet_food"],"cargo":{"pet_wash_kit":{},"pet_food":{}},"field":{"tent":{"x":4,"y":0,"z":3},"sleeping_bag":{"x":4,"y":0,"z":3}},"gear_upgrades":["tent","sleeping_bag"],"item_catalog":[{"id":"pet_wash_kit","name":"반려동물 목욕용품","price":12,"cells":[[0,0],[1,0]]},{"id":"pet_food","name":"반려동물 사료","price":5,"cells":[[0,0]]}],"weather":[{"date":1,"weather":"sun"},{"date":2,"weather":"sun"},{"date":3,"weather":"sun"},{"date":4,"weather":"sun"},{"date":5,"weather":"sun"},{"date":6,"weather":"cloud"},{"date":7,"weather":"cloud"}],"meal_owned":false,"cooked":false,"rested":true,"pet_choice":"dog","pet_choice_week":1,"pet_dirt_ms":{"dog":0,"cat":0},"pet_action":"","pet_action_remaining_ms":0}
+	return {"mvp_version":1,"phase":"free","place":"lake","week":1,"day":5,"money":200,"stamina":100,"character_id":"female","outfit":"basic","camp_day":0,"camp_minute":1200,"owned":["pet_wash_kit","pet_food"],"cargo":{"pet_wash_kit":{},"pet_food":{}},"field":{"tent":{"x":4,"y":0,"z":3},"sleeping_bag":{"x":4,"y":0,"z":3}},"gear_upgrades":["tent","sleeping_bag"],"item_catalog":[{"id":"pet_wash_kit","name":"반려동물 목욕용품","price":12,"cells":[[0,0],[1,0]]},{"id":"pet_food","name":"반려동물 사료","price":5,"cells":[[0,0]]}],"weather":[{"date":1,"weather":"sun"},{"date":2,"weather":"sun"},{"date":3,"weather":"sun"},{"date":4,"weather":"sun"},{"date":5,"weather":"sun"},{"date":6,"weather":"cloud"},{"date":7,"weather":"cloud"}],"meal_owned":false,"cooked":false,"rested":true,"pet_choice":"dog","pet_choice_week":1,"pet_dirt_ms":{"dog":0,"husky":0},"pet_action":"","pet_action_remaining_ms":0}
 func run() -> void:
 	create_timer(90).timeout.connect(func():printerr("FAIL pets timeout");quit(1))
 	root.size=Vector2i(820,920)
 	game=OfflineMain.new();game.session_save_path="/tmp/cp-pets-no-session.cfg";root.add_child(game);game.set_process(false)
 	game.state=fixture();game._render();game.mvp_screen.set_process(false);await frames()
 	var pet=game.pet_companion;pet.set_process(false)
-	for id in ["dog","cat"]:
+	for id in ["dog","husky"]:
 		game.state.pet_choice=id;game._render();game.actor.position=game.actor.nearest(Vector3(3,0,6));await frames();pet._process(.1)
 		assert(pet.visual.visible and pet.sprite.visible)
 		assert(is_equal_approx(pet.sprite.pixel_size*pet.sprite.texture.get_width(),PetAssets.world_width(id)))
 		if id=="dog":
-			assert(PetAssets.world_width(id)<=.58,"Dog must be less than 40% of the original 1.45 width")
+			assert(is_equal_approx(PetAssets.world_width(id),.9),"Shiba must be larger than the previous 0.55 width")
 			assert(PetAssets.caption(id)=="시바견")
 		assert(pet.hit(pet.visual.get_global_rect().get_center()))
 		for dirty in [false,true]:
@@ -71,13 +71,22 @@ func run() -> void:
 				var pet_rect: Rect2=sleep.sleeping_pet.get_rect()
 				var safe_floor:=Rect2(base+Vector2(.02,-.22)*width,Vector2(.24,.22)*width) if tier!="no_tent" else Rect2(base+Vector2(.1,-.3)*width,Vector2(.3,.3)*width)
 				assert(safe_floor.encloses(pet_rect),"Pet must lie inside the authored floor area, away from curtain: "+tier)
-				if id=="dog": assert(pet_rect.size.x<=width*.101,"Sleep dog must also be reduced to 40% of original size")
+				assert(is_equal_approx(pet_rect.size.x,width*PetAssets.sleep_width(id)))
 				root.get_texture().get_image().save_png("/tmp/cp-pet-sleep-%s-%s-%dx%d.png"%[id,tier,extent.x,extent.y])
 				sleep.queue_free();await process_frame
 		game.state.field=field
 		print("PASS pet ",id," clean/filthy, shared ground path, wash kit gating, together sleep phone/fold/PC")
+	var legacy={"pet_choice":"cat","pet_choice_week":1,"week":1,"pet_dirt_ms":{"cat":73000}}
+	assert(PetAssets.active(legacy)=="husky" and is_equal_approx(PetAssets.dirt(legacy,"husky"),73000.0/180000.0))
+	assert(PetAssets.texture("cat")==null)
 	game.state.phase="prepare";game._render();await frames()
-	game.mvp_screen.act("choose_pet","dog");assert(game.requests.back().command=="choose_pet")
+	var choice_card: Button
+	for candidate in game.mvp_screen.action_buttons:
+		if is_instance_valid(candidate) and candidate.get_meta("pet_choice","")=="husky": choice_card=candidate
+	assert(choice_card!=null)
+	choice_card.pressed.emit()
+	assert(game.requests.back().command=="choose_pet" and game.requests.back().choice=="husky")
+	assert(PetAssets.IDS==["dog","husky"])
 	game.state.phase="setup";game._render();await frames()
 	for card in game.mvp_screen.gear_cards.get_children(): assert(card.item_id not in ["pet_wash_kit","pet_food"])
 	game.state.pet_choice_week=0;pet._process(.1);assert(not pet.visual.visible and not pet.sprite.visible)

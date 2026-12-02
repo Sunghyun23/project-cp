@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "cat",
   "kind": "pet_character",
-  "status": "runtime_integrated",
+  "status": "retired_from_selection",
   "source": "/Users/sunghyunkim/.codex/generated_images/01a22128-1f19-70f3-a392-4b47d2a8dec9/exec-9e487f8e-4e68-44c4-9e4c-f6cd844bf64b.png",
   "runtime_image": "game/assets/pixel/pets/cat/sprites.png",
   "canvas_size_px": [
@@ -224,5 +224,7 @@
   ],
   "tool": "built-in image_gen",
   "prompt_file": "art/source/pets/cat/prompt.txt",
-  "validation": "GPU clean/dirty, following, wash-kit gating and floor-only sleeping for starter/upgraded/no tent at phone/fold/PC sizes passed. Dog world width is 0.55; actual Android untested. Web verification is recorded in authoring metadata."
+  "validation": "GPU clean/dirty, following, wash-kit gating and floor-only sleeping for starter/upgraded/no tent at phone/fold/PC sizes passed. Dog world width is 0.55; actual Android untested. Web verification is recorded in authoring metadata.",
+  "replacement": "husky",
+  "retirement_reason": "D221: user replaced cat companion with Siberian Husky; original art preserved"
 }

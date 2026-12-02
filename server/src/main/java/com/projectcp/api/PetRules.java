@@ -4,7 +4,7 @@ import java.util.*;
 
 /** 반려동물 프로토타입: 게임을 실제 진행한 시간만 오염에 반영한다. */
 final class PetRules {
-    static final Set<String> IDS=Set.of("dog","cat");
+    static final Set<String> IDS=Set.of("dog","husky");
     static final Set<String> SUPPLIES=Set.of("pet_wash_kit","pet_food");
     static final int DIRTY_AFTER_MS=180_000, WASH_MS=6_000;
     private PetRules() {}
@@ -13,8 +13,16 @@ final class PetRules {
     }
     static void ensure(Map<String,Object> s) {
         s.putIfAbsent("pet_choice","");s.putIfAbsent("pet_choice_week",0);
-        if(!(s.get("pet_dirt_ms") instanceof Map<?,?>))s.put("pet_dirt_ms",new LinkedHashMap<String,Object>());
-        for(String id:IDS)dirt(s).putIfAbsent(id,0);
+        // Copy nested profiles so enriching a GET never mutates the stored save.
+        var profiles=new LinkedHashMap<String,Object>();
+        if(s.get("pet_dirt_ms") instanceof Map<?,?> old) {
+            for(var entry:old.entrySet())if(entry.getKey() instanceof String key)profiles.put(key,entry.getValue());
+        }
+        if(!profiles.containsKey("husky")&&profiles.get("cat") instanceof Number previous)profiles.put("husky",previous.intValue());
+        profiles.remove("cat");
+        for(String id:IDS)profiles.putIfAbsent(id,0);
+        s.put("pet_dirt_ms",profiles);
+        if("cat".equals(s.get("pet_choice")))s.put("pet_choice","husky");
         s.putIfAbsent("pet_action","");s.putIfAbsent("pet_action_remaining_ms",0);
         s.putIfAbsent("pet_interaction_seq",0);
     }
@@ -28,7 +36,7 @@ final class PetRules {
         ensure(s);String phase=(String)s.get("phase");
         if(command.equals("choose_pet")) {
             MvpRules.need(phase.equals("prepare"),"캠핑 준비 때 반려동물을 선택해 주세요.");
-            MvpRules.need(IDS.contains(choice),"강아지 또는 고양이를 선택해 주세요.");
+            MvpRules.need(IDS.contains(choice),"시바견 또는 시베리안 허스키를 선택해 주세요.");
             s.put("pet_choice",choice);s.put("pet_choice_week",s.get("week"));
         } else {
             MvpRules.need(phase.equals("free")&&!active(s).isEmpty(),"함께 온 반려동물이 있어야 해요.");

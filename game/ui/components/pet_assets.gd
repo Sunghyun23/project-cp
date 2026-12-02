@@ -1,14 +1,17 @@
 extends RefCounted
+const IDS=["dog","husky"]
 const ROOT="res://assets/pixel/pets/"
 static var metadata: Dictionary={}
 static var textures: Dictionary={}
 static func active(state: Dictionary) -> String:
 	var id: String=state.get("pet_choice","")
-	return id if id in ["dog","cat"] and int(state.get("pet_choice_week",0))==int(state.get("week",1)) else ""
+	if id=="cat": id="husky"
+	return id if id in IDS and int(state.get("pet_choice_week",0))==int(state.get("week",1)) else ""
 static func dirt(state: Dictionary,id: String) -> float:
-	return clampf(float(state.get("pet_dirt_ms",{}).get(id,0))/180000.0,0,1)
+	var profiles: Dictionary=state.get("pet_dirt_ms",{})
+	return clampf(float(profiles.get(id,profiles.get("cat",0) if id=="husky" else 0))/180000.0,0,1)
 static func caption(id: String) -> String:
-	return "시바견" if id=="dog" else "복실 고양이"
+	return "시바견" if id=="dog" else "시베리안 허스키"
 static func data(id: String) -> Dictionary:
 	if not metadata.has(id): metadata[id]=JSON.parse_string(FileAccess.get_file_as_string(ROOT+id+"/asset.json"))
 	return metadata[id]
@@ -21,7 +24,7 @@ static func sleep_anchor(id: String,tent: bool,upgraded: bool) -> Vector2:
 	var at: Array=data(id).interaction.sleep_anchors[key]
 	return Vector2(at[0],at[1])
 static func texture(id: String,pose: int=0,dirty: bool=false) -> Texture2D:
-	if id not in ["dog","cat"]: return null
+	if id not in IDS: return null
 	data(id)
 	var key: String="%s_%d_%s"%[id,pose,dirty]
 	if not textures.has(key):

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "cat",
   "kind": "pet_character",
-  "status": "runtime_integrated",
+  "status": "retired_from_selection",
   "source": "/Users/sunghyunkim/.codex/generated_images/01a22128-1f19-70f3-a392-4b47d2a8dec9/exec-9e487f8e-4e68-44c4-9e4c-f6cd844bf64b.png",
   "runtime_image": "game/assets/pixel/pets/cat/sprites.png",
   "canvas_size_px": [
@@ -244,5 +244,7 @@
     "web": "published version matched; 390x844 Shiba field and upgraded tent floor sleeping with one completion request verified using isolated test API responses",
     "api_rules": "unchanged by D220",
     "real_android_device": "untested"
-  }
+  },
+  "replacement": "husky",
+  "retirement_reason": "D221: user replaced cat companion with Siberian Husky; original art preserved"
 }
